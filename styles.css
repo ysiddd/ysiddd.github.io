@@ -143,6 +143,7 @@ body[data-view="game"] .help-button { display: none; }
 .lobby-edition { display: flex; flex-wrap: wrap; justify-content: center; gap: .2rem .75rem; color: var(--muted); margin-top: .6rem; font: 700 .91rem/1.4 var(--pixel); }
 #daily-title { color: var(--paper); }
 #edition:not(:empty) { border-left: 1px solid var(--line); padding-left: .75rem; }
+.lobby-objective { max-width: 43ch; margin: .7rem auto 0; font-size: clamp(1rem, 1.7vw, 1.15rem); text-wrap: pretty; }
 .actions { display: flex; flex-wrap: wrap; gap: .65rem; align-items: center; }
 .lobby-actions { justify-content: center; margin-top: 1rem; }
 .primary, .secondary {
