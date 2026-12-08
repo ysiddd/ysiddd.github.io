@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' https://accounts.google.com/gsi/style; style-src-elem 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com; connect-src 'self' https://crickillion-api.crickillion.workers.dev https://accounts.google.com">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080d21">
+  <meta name="description" content="Six IPL players, five close calls. Play Crickillion’s daily Higher or Lower game.">
+  <title>Higher or Lower · Crickillion</title>
+  <link rel="stylesheet" href="./game.css">
+</head>
+<body data-view="lobby">
+  <div class="ground" aria-hidden="true"></div>
+  <header class="arena-nav">
+    <a class="arena-brand" href="../"><span class="stumps" aria-hidden="true"><i></i><i></i><i></i></span>Crickillion</a>
+    <nav class="nav-tools" aria-label="Game controls">
+      <a class="nav-control original-link" href="../">Daily Over</a>
+      <button class="nav-control" id="history" hidden>History</button>
+      <button class="nav-control" id="help">Rules</button>
+      <button class="nav-control sound-control" id="sound" aria-label="Game sound" aria-pressed="true">
+        <span class="equalizer" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      </button>
+    </nav>
+  </header>
+
+  <main class="arena">
+    <p id="error" class="error" role="alert" hidden></p>
+    <section id="lobby" class="lobby" aria-labelledby="title">
+      <div class="lobby-copy">
+        <p id="edition" class="edition">Daily IPL game</p>
+        <h1 id="title">Higher <span>or</span> <em>Lower</em></h1>
+        <p>See one player’s IPL stat. Call whether the next player’s total is higher or lower.</p>
+      </div>
+      <div class="fixture" aria-label="Today’s puzzle">
+        <div class="fixture-top"><span>Today’s stat</span><b id="metric">Loading…</b></div>
+        <div class="example" aria-label="Example comparison">
+          <div><span>Example total</span><strong>128</strong></div>
+          <span class="example-vs" aria-hidden="true">VS</span>
+          <div class="example-hidden"><span>Next total</span><strong>?</strong></div>
+        </div>
+        <p class="fixture-note">Six players. Five close calls. The next puzzle opens at midnight IST.</p>
+        <div class="fixture-actions">
+          <button class="primary" id="start" hidden>Play today</button>
+          <div id="google-button" hidden></div>
+          <button class="outline" id="retry" hidden>Try again</button>
+        </div>
+        <p id="account-note" class="account-note" hidden></p>
+      </div>
+    </section>
+
+    <section id="round-view" class="round-view" aria-labelledby="round-title" hidden>
+      <div class="round-heading">
+        <div>
+          <p id="round-edition" class="edition"></p>
+          <h1 id="round-title" tabindex="-1"></h1>
+        </div>
+        <div class="match-status">
+          <p id="round-number" class="round-number"></p>
+          <ol id="round-track" class="track" aria-label="Comparison results"></ol>
+        </div>
+      </div>
+      <div class="matchup" id="matchup">
+        <article class="player-card known-card" id="known-card" aria-labelledby="known-name">
+          <div class="card-top"><span class="card-tag">Known total</span><span class="kit" id="known-team"></span></div>
+          <div class="player-title"><h2 id="known-name"></h2><p id="known-years" class="years"></p></div>
+          <div class="reading"><strong id="known-value"></strong><span id="known-unit"></span></div>
+        </article>
+        <span class="vs" aria-hidden="true">VS</span>
+        <article class="player-card challenger" id="next-card" aria-labelledby="next-name">
+          <div class="card-top"><span id="next-tag" class="card-tag">Make the call</span><span class="kit" id="next-team"></span></div>
+          <div class="player-title"><h2 id="next-name"></h2><p id="next-years" class="years"></p></div>
+          <div class="reading"><strong id="next-value">?</strong><span id="next-unit"></span></div>
+        </article>
+      </div>
+      <div class="decisions" id="decisions">
+        <p id="question" class="question"></p>
+        <div class="choice-buttons" id="choices">
+          <button class="choice" id="higher"><span>Higher</span><kbd aria-hidden="true">H</kbd></button>
+          <button class="choice" id="lower"><span>Lower</span><kbd aria-hidden="true">L</kbd></button>
+        </div>
+        <div id="reveal" class="reveal" hidden>
+          <p id="call-result" class="call-result" role="status"></p>
+          <button class="primary" id="next">Next comparison</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="score-view" class="score-view" aria-labelledby="score-title" hidden>
+      <div class="score-header">
+        <p id="score-edition" class="edition"></p>
+        <h1 id="score-title" tabindex="-1">Scorecard</h1>
+        <p id="result-metric"></p>
+        <p class="total"><strong id="score"></strong><span>/ 5</span></p>
+        <ol id="score-track" class="track score-track" aria-label="Comparison results"></ol>
+      </div>
+      <ol id="score-players" class="score-players" aria-label="Full IPL stat totals"></ol>
+      <div class="score-actions">
+        <button class="primary" id="share">Share result</button>
+        <button class="outline" id="today">Back to today</button>
+      </div>
+      <p id="share-status" class="account-note" role="status"></p>
+      <p id="countdown" class="account-note"></p>
+    </section>
+  </main>
+
+  <footer class="arena-footer">
+    <span id="seasons">IPL career stats</span>
+    <span><a href="https://cricsheet.org/">Cricsheet data</a> <span aria-hidden="true">·</span> <a href="../privacy.html">Privacy</a></span>
+  </footer>
+
+  <dialog id="rules" aria-labelledby="rules-title">
+    <div class="dialog-heading">
+      <h2 id="rules-title">How to play</h2>
+      <form method="dialog"><button class="nav-control close-dialog" aria-label="Close rules" autofocus>×</button></form>
+    </div>
+    <ol class="rules-list">
+      <li>All six players have close totals for the same IPL stat. Guess whether the next player’s total is higher or lower.</li>
+      <li>The player you just revealed becomes your reference for the next call. Every correct call earns a point. Play all five comparisons.</li>
+      <li>You get one puzzle per account per day. Find your finished games in History. Use H or L to make a call with your keyboard.</li>
+    </ol>
+    <p>Stats come from the IPL seasons shown at the bottom of the page. Batting and bowling totals exclude Super Overs. Matches count recorded lineups.</p>
+    <p><a href="https://cricsheet.org/licensing/">Cricsheet data license</a></p>
+  </dialog>
+
+  <dialog id="history-dialog" aria-labelledby="history-title">
+    <div class="dialog-heading">
+      <h2 id="history-title">Score history</h2>
+      <form method="dialog"><button class="nav-control close-dialog" aria-label="Close history" autofocus>×</button></form>
+    </div>
+    <p id="history-empty" hidden>Your completed puzzles will appear here.</p>
+    <ol id="history-list" class="history-list"></ol>
+    <div class="account-actions"><span id="account"></span><button class="outline" id="logout">Sign out</button></div>
+  </dialog>
+
+  <script type="module" src="./game.mjs"></script>
+</body>
+</html>

@@ -2,6 +2,7 @@ import {findPlayer, playerSearchIndex} from "./search.mjs";
 import {createStadium, SHOTS} from "./stadium.mjs";
 import {createSoundboard} from "./game-audio.mjs";
 import {apiOrigin} from "./hosting-config.mjs";
+import {createSession} from "./session.mjs";
 
 const byId = id => document.getElementById(id);
 const elements = Object.fromEntries([...document.querySelectorAll("[id]")].map(node => [node.id, node]));
@@ -33,9 +34,9 @@ let home;
 let resetAt = 0;
 let resetTimer;
 let playerIndexLoaded = false;
-const sessionKey = `crickillionSession:${apiOrigin}`;
-let pagesSession = apiOrigin ? sessionStorage.getItem(sessionKey) : null;
-let googleLibrary;
+const session = createSession(apiOrigin);
+const {api} = session;
+elements["cross-game"].hidden = !apiOrigin;
 
 function showShot(shot, animate = false, caption = SHOTS[shot].caption) {
   elements["shot-title"].textContent = SHOTS[shot].title;
@@ -81,65 +82,16 @@ function node(tag, text) {
   return element;
 }
 
-async function api(path, data, signal) {
-  const headers = new Headers();
-  if (pagesSession) headers.set("Authorization", `Bearer ${pagesSession}`);
-  const options = {headers, signal, credentials: apiOrigin ? "omit" : "same-origin"};
-  if (data !== undefined) {
-    headers.set("Content-Type", "application/json");
-    Object.assign(options, {method: "POST", body: JSON.stringify(data)});
-  }
-  const response = await fetch(apiOrigin + path, options);
-  const body = await response.json();
-  if (!response.ok) {
-    if (apiOrigin && response.status === 401 && path !== "/api/google") {
-      pagesSession = null;
-      sessionStorage.removeItem(sessionKey);
-    }
-    const error = new Error(body.error || "The game could not load.");
-    error.status = response.status;
-    throw error;
-  }
-  return body;
-}
-
 function showError(message = "") {
   elements.error.textContent = message;
   elements.error.hidden = !message;
 }
 
-function loadGoogle() {
-  googleLibrary ??= new Promise((resolve, reject) => {
-    const script = document.createElement("script");
-    script.src = "https://accounts.google.com/gsi/client";
-    script.async = true;
-    script.onload = () => {
-      if (window.google?.accounts?.id) resolve(window.google.accounts.id);
-      else reject(new Error("Google sign-in could not load. Try refreshing the page."));
-    };
-    script.onerror = () => reject(new Error("Google sign-in could not load. Try refreshing the page."));
-    document.head.append(script);
-  });
-  return googleLibrary;
-}
-
-async function showGoogle(clientId) {
-  const google = await loadGoogle();
-  const hex = bytes => [...bytes].map(value => value.toString(16).padStart(2, "0")).join("");
-  const proof = hex(crypto.getRandomValues(new Uint8Array(32)));
-  const nonce = hex(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(proof))));
-  google.initialize({
-    client_id: clientId, nonce, use_fedcm_for_button: true,
-    callback: ({credential}) => runRequest(async () => {
-      const result = await api("/api/google", {credential, proof});
-      pagesSession = result.session;
-      sessionStorage.setItem(sessionKey, pagesSession);
-      await lobby();
-    }),
-  });
-  const mount = elements["pages-google"];
-  mount.replaceChildren();
-  google.renderButton(mount, {type: "standard", size: "large", theme: "outline", text: "signin_with"});
+function showGoogle(clientId) {
+  return session.mountGoogle(elements["pages-google"], clientId, signIn => runRequest(async () => {
+    await signIn();
+    await lobby();
+  }));
 }
 
 function show(name) {
@@ -497,9 +449,7 @@ elements.history.addEventListener("click", () => runRequest(async () => {
   elements["history-dialog"].showModal();
 }));
 elements["sign-out"].addEventListener("click", () => runRequest(async () => {
-  await api("/api/logout", {});
-  pagesSession = null;
-  sessionStorage.removeItem(sessionKey);
+  await session.signOut();
   elements["history-dialog"].close();
   await lobby();
 }));

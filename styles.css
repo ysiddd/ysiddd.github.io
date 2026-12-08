@@ -159,6 +159,7 @@ body[data-view="game"] .help-button { display: none; }
 .google-sign-in { display: inline-block; border-radius: 4px; }
 .google-sign-in img { display: block; }
 .account-note { margin-top: .65rem; color: var(--muted); font-size: .91rem; }
+.cross-game { display: inline-block; margin-top: .7rem; color: var(--lime); font-size: .95rem; text-underline-offset: .22em; }
 .info-page main { max-width: 42rem; margin: 0 auto; padding: 3rem 1.5rem; line-height: 1.6; }
 .info-page h1 { margin-top: 1.2rem; font-family: var(--pixel); }
 .info-page p { margin: 1rem 0; }
