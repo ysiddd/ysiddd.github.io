@@ -20,14 +20,19 @@ const hex = bytes => Array.from(bytes, value => value.toString(16).padStart(2, "
 
 export function createSession(apiOrigin) {
   const key = `crickillionSession:${apiOrigin}`;
-  let session = apiOrigin ? sessionStorage.getItem(key) : null;
-
-  function clear() {
-    session = null;
+  if (apiOrigin) {
+    const existing = sessionStorage.getItem(key);
+    if (existing && !localStorage.getItem(key)) localStorage.setItem(key, existing);
     sessionStorage.removeItem(key);
   }
 
+  const current = () => apiOrigin ? localStorage.getItem(key) : null;
+  const clear = previous => {
+    if (previous && previous === current()) localStorage.removeItem(key);
+  };
+
   async function api(path, data, signal) {
+    const session = current();
     const headers = new Headers();
     if (session) headers.set("Authorization", `Bearer ${session}`);
     const options = {headers, signal, credentials: apiOrigin ? "omit" : "same-origin"};
@@ -38,7 +43,7 @@ export function createSession(apiOrigin) {
     const response = await fetch(apiOrigin + path, options);
     const body = await response.json();
     if (!response.ok) {
-      if (apiOrigin && response.status === 401 && path !== "/api/google") clear();
+      if (response.status === 401 && path !== "/api/google") clear(session);
       const error = new Error(body.error || "The game could not load.");
       error.status = response.status;
       throw error;
@@ -54,8 +59,7 @@ export function createSession(apiOrigin) {
       client_id: clientId, nonce, use_fedcm_for_button: true,
       callback: ({credential}) => onCredential(async () => {
         const reply = await api("/api/google", {credential, proof});
-        session = reply.session;
-        sessionStorage.setItem(key, session);
+        localStorage.setItem(key, reply.session);
       }),
     });
     mount.replaceChildren();
@@ -63,9 +67,20 @@ export function createSession(apiOrigin) {
   }
 
   async function signOut() {
+    const session = current();
     await api("/api/logout", {});
-    clear();
+    clear(session);
   }
 
-  return {api, mountGoogle, signOut};
+  function watch() {
+    if (!apiOrigin) return;
+    window.addEventListener("storage", event => {
+      if (event.key === key) window.location.reload();
+    });
+    window.addEventListener("pageshow", event => {
+      if (event.persisted) window.location.reload();
+    });
+  }
+
+  return {api, mountGoogle, signOut, watch};
 }

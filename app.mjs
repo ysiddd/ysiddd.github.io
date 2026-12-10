@@ -36,7 +36,7 @@ let resetTimer;
 let playerIndexLoaded = false;
 const session = createSession(apiOrigin);
 const {api} = session;
-elements["cross-game"].hidden = !apiOrigin;
+session.watch();
 
 function showShot(shot, animate = false, caption = SHOTS[shot].caption) {
   elements["shot-title"].textContent = SHOTS[shot].title;
@@ -87,13 +87,6 @@ function showError(message = "") {
   elements.error.hidden = !message;
 }
 
-function showGoogle(clientId) {
-  return session.mountGoogle(elements["pages-google"], clientId, signIn => runRequest(async () => {
-    await signIn();
-    await lobby();
-  }));
-}
-
 function show(name) {
   const changing = document.body.dataset.view !== name;
   for (const section of ["lobby", "game", "results"]) elements[section].hidden = name !== section;
@@ -137,7 +130,7 @@ async function lobby(loaded) {
   elements.daily.textContent = ({complete: "View scorecard", feedback: "Continue today’s over",
     answering: "Continue today’s over"})[daily?.status] ?? "Play today";
   elements["google-sign-in"].hidden = !!apiOrigin || canPlay || !googleEnabled;
-  elements["pages-google"].hidden = !apiOrigin || canPlay || !googleEnabled;
+  elements["pavilion-sign-in"].hidden = !apiOrigin || canPlay || !googleEnabled;
   elements.history.hidden = !canPlay;
   elements["account-actions"].hidden = !account;
   elements["account-name"].textContent = account?.name || "";
@@ -146,7 +139,6 @@ async function lobby(loaded) {
   elements["account-note"].textContent = note;
   elements["account-note"].hidden = !note;
   show("lobby");
-  if (!elements["pages-google"].hidden) await showGoogle(home.googleClientId);
 }
 
 function watchReset(status) {
@@ -466,7 +458,10 @@ elements.next.addEventListener("click", () => {
   }
 });
 elements.back.addEventListener("click", () => runRequest(lobby));
-byId("home-link").addEventListener("click", () => runRequest(lobby));
+if (!apiOrigin) byId("home-link").addEventListener("click", event => {
+  event.preventDefault();
+  runRequest(lobby);
+});
 elements.help.addEventListener("click", () => elements.rules.showModal());
 elements.sound.setAttribute("aria-pressed", soundEnabled);
 const soundGesture = new AbortController();
@@ -501,7 +496,7 @@ elements.share.addEventListener("click", async () => {
   if (run?.status !== "complete") return;
   const balls = run.attempts.map(attempt => isWicket(attempt) ? "W" : attempt.runs).join(" · ");
   const score = [`Crickillion · ${dateLabel(run.date)}`,
-    `${run.score}/${run.wickets} (1 over)`, balls].join("\n");
+    `${run.score}/${run.wickets} (1 over)`, balls, new URL("./", location.href).href].join("\n");
   try {
     await navigator.clipboard.writeText(score);
     elements["share-status"].textContent = "Scorecard copied.";

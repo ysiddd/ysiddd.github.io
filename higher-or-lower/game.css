@@ -134,6 +134,7 @@ body[data-view="score"] .arena { max-width: 650px; }
 }
 .primary { border: 1px solid #d7f482; color: #181f18; background: var(--mint); box-shadow: inset 0 -4px #5b6d3c42; }
 .primary:hover:not(:disabled) { background: #edffb7; }
+a.primary { display: inline-flex; align-items: center; text-decoration: none; }
 .primary:disabled, .outline:disabled { opacity: .65; }
 
 .round-heading { display: flex; justify-content: space-between; align-items: end; gap: .6rem; margin-bottom: 1rem; }

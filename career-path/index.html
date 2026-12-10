@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' https://accounts.google.com/gsi/style; style-src-elem 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com; connect-src 'self' https://crickillion-api.crickillion.workers.dev https://accounts.google.com">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0e20">
+  <meta name="description" content="Follow the IPL franchises in order and name the mystery player. A new Career Path opens every day.">
+  <title>Career Path · Crickillion</title>
+  <link rel="stylesheet" href="../club.css">
+  <link rel="stylesheet" href="./career.css">
+</head>
+<body data-view="lobby">
+  <div class="backdrop career-backdrop" aria-hidden="true"></div>
+  <header class="topbar shell">
+    <a class="brand" href="../" aria-label="Crickillion home"><span class="wickets" aria-hidden="true"><i></i><i></i><i></i></span>Crickillion</a>
+    <nav class="career-nav" aria-label="Game controls">
+      <button class="outline small" id="history" hidden>History</button>
+      <button class="outline small" id="rules-button">Rules</button>
+      <button class="outline small sound-toggle" id="sound" aria-label="Game sound" aria-pressed="true"><span aria-hidden="true">∿</span></button>
+    </nav>
+  </header>
+
+  <main class="shell career">
+    <p class="alert game-error" id="error" role="alert" hidden></p>
+    <section id="lobby" aria-labelledby="lobby-title">
+      <p class="edition" id="date">Daily IPL game</p>
+      <h1 id="lobby-title">Career <em>Path</em></h1>
+      <p class="intro">Follow an IPL career, one franchise at a time. Name the player behind the logos.</p>
+      <div class="featured-route" aria-hidden="true">
+        <span class="featured-stop">01</span><i></i><span class="featured-stop">02</span><i></i><span class="featured-stop">03</span><i></i><span class="featured-stop mystery">?</span>
+      </div>
+      <div class="lobby-controls">
+        <p>Four chances. Use fewer clues to score more.</p>
+        <button class="primary" id="start" hidden>Play today</button>
+        <a class="primary" id="sign-in" href="../?play=career-path#sign-in" hidden>Sign in at Crickillion</a>
+        <button class="outline" id="retry" hidden>Try again</button>
+      </div>
+    </section>
+
+    <section id="board" class="board" aria-labelledby="game-title" hidden>
+      <div class="board-top">
+        <div>
+          <p class="edition" id="board-edition"></p>
+          <h1 id="game-title" tabindex="-1">Who played this path?</h1>
+        </div>
+        <div class="chances">
+          <p id="chances-text"></p>
+          <ol id="track" aria-label="Guess progress"></ol>
+        </div>
+      </div>
+      <div class="timeline-panel">
+        <div class="timeline-head"><h2>Franchise timeline</h2><span>First to latest <span aria-hidden="true">→</span></span></div>
+        <ol id="timeline" class="timeline"></ol>
+      </div>
+      <div class="guess-panel" id="guess-panel">
+        <section class="clue-panel" aria-labelledby="clues-title">
+          <h2 id="clues-title">Clues</h2>
+          <dl id="clues" class="clues"></dl>
+        </section>
+        <div id="actions">
+          <form id="guess" autocomplete="off">
+            <label for="name" class="sr-only">Player’s full name</label>
+            <div class="input-row">
+              <input id="name" type="text" maxlength="80" autocapitalize="words" spellcheck="false" enterkeyhint="go" placeholder="Type the player’s name" aria-describedby="feedback">
+              <button class="primary" id="submit" type="submit">Guess</button>
+            </div>
+            <p id="feedback" role="status"></p>
+          </form>
+          <div class="help-actions">
+            <button class="outline small" id="hint">Reveal a hint</button>
+            <button class="plain small" id="give-up">Give up</button>
+          </div>
+          <p id="tries" class="tries" hidden></p>
+        </div>
+        <section id="result" class="result" aria-labelledby="result-answer" hidden>
+          <p class="edition" id="result-label"></p>
+          <h2 id="result-answer" tabindex="-1"></h2>
+          <p id="result-score"></p>
+          <div class="result-actions">
+            <button class="primary" id="share">Share result</button>
+            <a class="outline" href="../#games">All games</a>
+          </div>
+          <p id="share-note" role="status"></p>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <footer class="shell foot">
+    <span>IPL appearances · 2008–2026</span>
+    <span><a href="https://cricsheet.org/">Cricsheet data</a> <span aria-hidden="true">·</span> <a href="../privacy.html">Privacy</a></span>
+  </footer>
+
+  <dialog id="rules" aria-labelledby="rules-title">
+    <div class="dialog-head">
+      <h2 id="rules-title">How to play</h2>
+      <form method="dialog"><button class="outline small" aria-label="Close rules" autofocus>×</button></form>
+    </div>
+    <ol class="rules-list">
+      <li>Read the IPL franchise stints in order and enter the player’s full name. The years show the seasons they actually appeared.</li>
+      <li>Start with four chances and four possible points. A wrong guess or a hint uses one chance and reveals the next clue. A correct guess scores your remaining points.</li>
+      <li>Returning to a team starts a new stint. A renamed franchise stays the same team. The timeline follows recorded match lineups.</li>
+      <li>You get one game per day. Today’s puzzle closes at midnight IST.</li>
+    </ol>
+  </dialog>
+  <dialog id="history-dialog" aria-labelledby="history-title">
+    <div class="dialog-head">
+      <h2 id="history-title">Score history</h2>
+      <form method="dialog"><button class="outline small" aria-label="Close score history" autofocus>×</button></form>
+    </div>
+    <p id="history-empty" hidden>Your completed Career Paths will appear here.</p>
+    <ol id="history-list"></ol>
+  </dialog>
+  <dialog id="confirm" aria-labelledby="confirm-title">
+    <div class="dialog-head">
+      <h2 id="confirm-title">Reveal the player?</h2>
+      <form method="dialog"><button class="outline small" aria-label="Close confirmation">×</button></form>
+    </div>
+    <p>Giving up ends today’s attempt with zero points.</p>
+    <form method="dialog" class="confirmation-actions">
+      <button class="outline" value="keep" autofocus>Keep guessing</button>
+      <button class="primary" value="give-up">Reveal player</button>
+    </form>
+  </dialog>
+  <script type="module" src="./career.mjs"></script>
+</body>
+</html>

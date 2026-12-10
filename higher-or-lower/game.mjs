@@ -3,7 +3,8 @@ import {createSession} from "../session.mjs";
 import {createSoundboard} from "../game-audio.mjs";
 
 const el = id => document.getElementById(id);
-const {api, mountGoogle, signOut} = createSession(apiOrigin);
+const {api, signOut, watch} = createSession(apiOrigin);
+watch();
 const sound = createSoundboard();
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
 const format = new Intl.NumberFormat("en-IN");
@@ -91,16 +92,10 @@ async function lobby(status) {
   el("start").hidden = !home.canPlay;
   el("start").textContent = home.daily?.status === "complete" ? "View scorecard"
     : home.daily?.status === "playing" ? "Resume today’s puzzle" : "Play today";
-  el("google-button").hidden = home.canPlay || !home.googleEnabled;
+  el("hub-sign-in").hidden = home.canPlay || !home.googleEnabled;
   el("account-note").hidden = home.canPlay;
   el("account-note").textContent = home.googleEnabled ? "Sign in to play and save your score." : "Google sign-in is unavailable.";
   present("lobby");
-  if (!el("google-button").hidden) {
-    await mountGoogle(el("google-button"), home.googleClientId, authenticate => perform(async () => {
-      await authenticate();
-      await lobby();
-    }));
-  }
 }
 
 function track(target, state, highlight = false) {
