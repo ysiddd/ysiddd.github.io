@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' https://accounts.google.com/gsi/style; style-src-elem 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; frame-src https://accounts.google.com; connect-src 'self' https://crickillion-api.crickillion.workers.dev https://accounts.google.com">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0e20">
+  <meta name="description" content="Three daily IPL games under the lights. Play Daily Over, Higher or Lower, and Career Path.">
+  <title>Crickillion · Daily IPL Games</title>
+  <link rel="stylesheet" href="../club.css">
+  <link rel="stylesheet" href="../pavilion.css">
+</head>
+<body>
+  <div class="backdrop pavilion-backdrop" aria-hidden="true"></div>
+  <header class="topbar shell">
+    <a class="brand" href="./"><span class="wickets" aria-hidden="true"><i></i><i></i><i></i></span>Crickillion</a>
+    <a class="text-link" id="account-link" href="#sign-in">Sign in</a>
+  </header>
+
+  <main class="shell pavilion">
+    <section class="hero" aria-labelledby="home-title">
+      <h1 id="home-title">Daily IPL games</h1>
+      <p id="fixture-date">New games at midnight IST</p>
+    </section>
+    <section class="account-bar" id="sign-in" aria-label="Crickillion account" tabindex="-1">
+      <p id="sign-in-note">Sign in once to play all three games and save your scores.</p>
+      <div id="google-button"></div>
+      <div id="signed-in" hidden>
+        <span id="account-name"></span>
+        <button class="outline small" id="logout" type="button">Sign out</button>
+      </div>
+      <p class="alert" id="auth-error" role="alert" hidden></p>
+      <button class="outline small" id="retry" type="button" hidden>Try again</button>
+    </section>
+    <section class="games" id="games" aria-label="Today’s games">
+      <a class="game-card over" data-game="daily-over" href="../daily-over/">
+        <div class="card-art over-art" aria-hidden="true">
+          <span class="mini-over"><i>1</i><i>W</i><i>4</i><i>2</i><i>6</i><i>·</i></span>
+        </div>
+        <div class="card-info">
+          <h2>Daily Over</h2>
+          <p>Find the rarest valid answer and score as many runs as you can in six balls.</p>
+          <span class="card-action"><span>Play today</span><span aria-hidden="true">↗</span></span>
+        </div>
+      </a>
+      <a class="game-card comparison" data-game="higher-or-lower" href="../higher-or-lower/">
+        <div class="card-art comparison-art" aria-hidden="true">
+          <span>128</span><i>VS</i><span>?</span>
+        </div>
+        <div class="card-info">
+          <h2>Higher or Lower</h2>
+          <p>Six players with close IPL totals. Call which way the next stat goes.</p>
+          <span class="card-action"><span>Play today</span><span aria-hidden="true">↗</span></span>
+        </div>
+      </a>
+      <a class="game-card career" data-game="career-path" href="../career-path/">
+        <div class="card-art career-art" aria-hidden="true">
+          <div class="mini-path">
+            <i>08</i><b></b><i>14</i><b></b><i>?</i>
+          </div>
+        </div>
+        <div class="card-info">
+          <h2>Career Path</h2>
+          <p>Follow the franchise logos and season clues to name the mystery player.</p>
+          <span class="card-action"><span>Play today</span><span aria-hidden="true">↗</span></span>
+        </div>
+      </a>
+    </section>
+  </main>
+  <footer class="shell foot">
+    <span>Crickillion is an independent fan project.</span>
+    <span><a href="../">Portfolio</a> <span aria-hidden="true">·</span> <a href="https://cricsheet.org/">Cricsheet data</a> <span aria-hidden="true">·</span> <a href="../privacy.html">Privacy</a></span>
+  </footer>
+  <script type="module" src="../pavilion.mjs"></script>
+</body>
+</html>
