@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0b0d11">
-  <meta name="description" content="Siddhant (ysiddd) — Software and web portfolio linking Devora, Crickillion, and BriefReady under ysiddd.github.io.">
+  <meta name="description" content="Siddhant (ysiddd) — Portfolio linking Devora, Crickillion, VIT Pune 3D Campus, FareCheck, and BriefReady under ysiddd.github.io.">
   <title>Siddhant · Portfolio &amp; Web Projects</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -61,8 +61,8 @@
           <h2 id="projects-heading">Projects</h2>
         </div>
         <div class="filter-group" role="group" aria-label="Filter projects">
-          <button id="filter-all" class="filter-btn" type="button" data-filter="all" aria-pressed="true">All (3)</button>
-          <button id="filter-live" class="filter-btn" type="button" data-filter="live" aria-pressed="false">Live Sites (2)</button>
+          <button id="filter-all" class="filter-btn" type="button" data-filter="all" aria-pressed="true">All (5)</button>
+          <button id="filter-live" class="filter-btn" type="button" data-filter="live" aria-pressed="false">Live Sites (4)</button>
           <button id="filter-repo" class="filter-btn" type="button" data-filter="repo" aria-pressed="false">GitHub Repo (1)</button>
         </div>
       </div>
@@ -214,11 +214,142 @@
           </div>
         </article>
 
-        <!-- 03: BriefReady -->
-        <article id="project-briefready" class="project-panel" data-kind="repo">
+        <!-- 03: VIT Pune Campus Explorer -->
+        <article id="project-campus" class="project-panel" data-kind="live">
           <div class="project-overview">
             <div class="project-meta">
               <span class="project-index">03</span>
+              <span aria-hidden="true">/</span>
+              <span class="status-badge"><span class="status-dot" aria-hidden="true"></span>Live at /campus/</span>
+            </div>
+            <h3 class="project-title">VIT Pune · 3D Campus Explorer</h3>
+            <p class="project-desc">
+              Student-built 3D exterior architectural model of VIT Pune’s Bibwewadi campus featuring 15 curated views across the lawn, library, canteens, and academic wings with touch navigation and rendered fallback stills.
+            </p>
+            <ul class="project-stack" aria-label="Campus Explorer technologies">
+              <li>Three.js</li>
+              <li>WebGL</li>
+              <li>JavaScript</li>
+            </ul>
+            <div class="project-actions">
+              <a id="launch-campus" class="btn btn-primary" href="./campus/">Open 3D Campus ↗</a>
+              <button id="copy-campus" class="copy-btn" type="button" data-copy="/campus/">Copy URL</button>
+            </div>
+          </div>
+          <div class="project-routes">
+            <div class="routes-head">
+              <span>Campus Views</span>
+              <span>15 total views</span>
+            </div>
+            <ul class="route-list">
+              <li class="route-item">
+                <a id="route-campus-overview" class="route-link" href="./campus/">
+                  <span class="route-text">
+                    <span class="route-label">Bibwewadi 3D Overview</span>
+                    <span class="route-sub">/campus/</span>
+                  </span>
+                  <span class="route-arrow" aria-hidden="true">↗</span>
+                </a>
+                <button class="route-copy" type="button" data-copy="/campus/" aria-label="Copy Campus Explorer overview URL">Copy</button>
+              </li>
+              <li class="route-item">
+                <a id="route-campus-lawn" class="route-link" href="./campus/#lawn">
+                  <span class="route-text">
+                    <span class="route-label">Main Lawn &amp; Central Plaza</span>
+                    <span class="route-sub">/campus/#lawn</span>
+                  </span>
+                  <span class="route-arrow" aria-hidden="true">↗</span>
+                </a>
+                <button class="route-copy" type="button" data-copy="/campus/#lawn" aria-label="Copy Main Lawn view URL">Copy</button>
+              </li>
+              <li class="route-item">
+                <a id="route-campus-library" class="route-link" href="./campus/#library">
+                  <span class="route-text">
+                    <span class="route-label">Library &amp; CSE Wing</span>
+                    <span class="route-sub">/campus/#library</span>
+                  </span>
+                  <span class="route-arrow" aria-hidden="true">↗</span>
+                </a>
+                <button class="route-copy" type="button" data-copy="/campus/#library" aria-label="Copy Library view URL">Copy</button>
+              </li>
+              <li class="route-item">
+                <a id="route-campus-canteen" class="route-link" href="./campus/#canteen-1">
+                  <span class="route-text">
+                    <span class="route-label">Canteen 1 &amp; Student Spots</span>
+                    <span class="route-sub">/campus/#canteen-1</span>
+                  </span>
+                  <span class="route-arrow" aria-hidden="true">↗</span>
+                </a>
+                <button class="route-copy" type="button" data-copy="/campus/#canteen-1" aria-label="Copy Canteen 1 view URL">Copy</button>
+              </li>
+            </ul>
+          </div>
+        </article>
+
+        <!-- 04: FareCheck -->
+        <article id="project-farecheck" class="project-panel" data-kind="live">
+          <div class="project-overview">
+            <div class="project-meta">
+              <span class="project-index">04</span>
+              <span aria-hidden="true">/</span>
+              <span class="status-badge"><span class="status-dot" aria-hidden="true"></span>Live at /farecheck/</span>
+            </div>
+            <h3 class="project-title">FareCheck — Ride Fare Estimator</h3>
+            <p class="project-desc">
+              Maharashtra local transport fare estimator for Pune and Mumbai. Explore routes on an interactive map, estimate official auto/cab fares, and compare ride quotes across Ola, Uber, and Rapido screenshots.
+            </p>
+            <ul class="project-stack" aria-label="FareCheck technologies">
+              <li>React</li>
+              <li>Interactive Maps</li>
+              <li>Client OCR</li>
+              <li>PWA</li>
+            </ul>
+            <div class="project-actions">
+              <a id="launch-farecheck" class="btn btn-primary" href="https://ysiddd.github.io/farecheck/" target="_blank" rel="noopener noreferrer">Open FareCheck ↗</a>
+              <button id="copy-farecheck" class="copy-btn" type="button" data-copy="https://ysiddd.github.io/farecheck/">Copy URL</button>
+            </div>
+          </div>
+          <div class="project-routes">
+            <div class="routes-head">
+              <span>Live App &amp; Source</span>
+              <span>GitHub Pages</span>
+            </div>
+            <ul class="route-list">
+              <li class="route-item">
+                <a id="route-farecheck-live" class="route-link" href="https://ysiddd.github.io/farecheck/" target="_blank" rel="noopener noreferrer">
+                  <span class="route-text">
+                    <span class="route-label">FareCheck Web App</span>
+                    <span class="route-sub">ysiddd.github.io/farecheck/</span>
+                  </span>
+                  <span class="route-arrow" aria-hidden="true">↗</span>
+                </a>
+                <button class="route-copy" type="button" data-copy="https://ysiddd.github.io/farecheck/" aria-label="Copy FareCheck live URL">Copy</button>
+              </li>
+              <li class="route-item">
+                <a id="route-farecheck-repo" class="route-link" href="https://github.com/ysiddd/farecheck" target="_blank" rel="noopener noreferrer">
+                  <span class="route-text">
+                    <span class="route-label">Source Repository</span>
+                    <span class="route-sub">github.com/ysiddd/farecheck</span>
+                  </span>
+                  <span class="route-arrow" aria-hidden="true">↗</span>
+                </a>
+                <button class="route-copy" type="button" data-copy="https://github.com/ysiddd/farecheck" aria-label="Copy FareCheck repository URL">Copy</button>
+              </li>
+              <li class="route-item">
+                <div class="route-note">
+                  <span class="route-note-title">Pune &amp; Mumbai fare calculator</span>
+                  <span class="route-note-desc">Offline-ready PWA with route map tiles and screenshot OCR quote checks.</span>
+                </div>
+              </li>
+            </ul>
+          </div>
+        </article>
+
+        <!-- 05: BriefReady -->
+        <article id="project-briefready" class="project-panel" data-kind="repo">
+          <div class="project-overview">
+            <div class="project-meta">
+              <span class="project-index">05</span>
               <span aria-hidden="true">/</span>
               <span class="status-badge"><span class="status-dot status-dot--repo" aria-hidden="true"></span>Source on GitHub</span>
             </div>
@@ -311,6 +442,8 @@
       <nav class="footer-links" aria-label="Direct route links">
         <a href="./devora/">/devora/</a>
         <a href="./crickillion/">/crickillion/</a>
+        <a href="./campus/">/campus/</a>
+        <a href="https://ysiddd.github.io/farecheck/" target="_blank" rel="noopener noreferrer">/farecheck/ ↗</a>
         <a href="./daily-over/">/daily-over/</a>
         <a href="./higher-or-lower/">/higher-or-lower/</a>
         <a href="./career-path/">/career-path/</a>
@@ -323,7 +456,7 @@
     <div class="launcher-head">
       <span class="launcher-prompt" aria-hidden="true">/</span>
       <label id="launcher-label" class="sr-only" for="launcher-input">Jump to a project or sub-route</label>
-      <input id="launcher-input" class="launcher-input" type="text" autocomplete="off" spellcheck="false" placeholder="Type a project or route (devora, daily-over, briefready)…">
+      <input id="launcher-input" class="launcher-input" type="text" autocomplete="off" spellcheck="false" placeholder="Type a project or route (devora, campus, farecheck, daily-over)…">
       <button id="launcher-close" class="launcher-close" type="button">Esc</button>
     </div>
     <ul id="launcher-results" class="launcher-results" role="listbox" aria-label="Matching routes"></ul>
