@@ -119,7 +119,7 @@ const ROUTES = [
   },
   {
     name: "RepoMentor AI — Landing",
-    desc: "Explore any codebase as an interactive 3D constellation",
+    desc: "Portfolio-hosted introduction to the 3D codebase demo",
     path: "/repomentor/",
     href: "./repomentor/",
     external: false,
@@ -132,6 +132,14 @@ const ROUTES = [
     href: "./repomentor/#/explore/demo",
     external: false,
     keywords: "repomentor demo constellation threejs codemirror",
+  },
+  {
+    name: "RepoMentor AI — Live Repository Analysis",
+    desc: "Open the hosted app to analyze a GitHub repository",
+    path: "y8sidd.github.io",
+    href: "https://y8sidd.github.io/",
+    external: true,
+    keywords: "repomentor analyze live repository github",
   },
   {
     name: "RepoMentor AI — GitHub Repository",
