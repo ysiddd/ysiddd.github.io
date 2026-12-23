@@ -798,3 +798,151 @@ document.addEventListener("keydown", (e) => {
     openLauncher(true);
   }
 });
+
+// 8. Live Website Visit Counter (Abacus API with per-session deduplication)
+function initVisitCounter() {
+  const countEls = [...document.querySelectorAll("[data-visit-count]")];
+  const footerPill = document.getElementById("footer-visits");
+  if (!countEls.length) return;
+
+  const NAMESPACE = "ysidd.xyz";
+  const KEY = "visits";
+  const SESSION_FLAG = "ysidd_visit_counted_v1";
+  const CACHE_KEY = "ysidd_last_visits_v1";
+  const isLocalHost =
+    window.location.protocol === "file:" ||
+    /^(localhost|127\.0\.0\.1|0\.0\.0\.0)$/i.test(window.location.hostname);
+
+  let currentDisplay = 0;
+  let animRaf = 0;
+
+  const formatNum = (n) => Math.max(0, Math.round(n)).toLocaleString("en-US");
+
+  const setText = (text) => {
+    countEls.forEach((node) => {
+      node.textContent = text;
+    });
+  };
+
+  const animateTo = (targetValue) => {
+    if (!Number.isFinite(targetValue)) return;
+    window.cancelAnimationFrame(animRaf);
+    const end = Math.max(0, Math.round(targetValue));
+    if (reducedMotion || currentDisplay === end) {
+      currentDisplay = end;
+      setText(formatNum(end));
+      return;
+    }
+    const start = currentDisplay;
+    const duration = 620;
+    const startedAt = performance.now();
+    const tick = (now) => {
+      const t = Math.min(1, (now - startedAt) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      const val = Math.round(start + (end - start) * eased);
+      setText(formatNum(val));
+      if (t < 1) {
+        animRaf = window.requestAnimationFrame(tick);
+      } else {
+        currentDisplay = end;
+        setText(formatNum(end));
+      }
+    };
+    animRaf = window.requestAnimationFrame(tick);
+  };
+
+  async function fetchCount(mode) {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 5000);
+    try {
+      const endpoint = mode === "hit" ? "hit" : "get";
+      const res = await fetch(`https://abacus.jasoncameron.dev/${endpoint}/${NAMESPACE}/${KEY}`, {
+        cache: "no-store",
+        signal: controller.signal,
+      });
+      if (res.status === 404 && endpoint === "get") {
+        return 0;
+      }
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      const data = await res.json();
+      if (typeof data?.value !== "number") {
+        throw new Error("Invalid counter payload");
+      }
+      return data.value;
+    } finally {
+      window.clearTimeout(timer);
+    }
+  }
+
+  async function loadVisits(forceReadOnly = false) {
+    footerPill?.classList.remove("is-offline");
+    let shouldHit = false;
+    if (!forceReadOnly && !isLocalHost) {
+      try {
+        shouldHit = !window.sessionStorage.getItem(SESSION_FLAG);
+      } catch {
+        shouldHit = true;
+      }
+    }
+
+    try {
+      const value = await fetchCount(shouldHit ? "hit" : "get");
+      if (shouldHit) {
+        try {
+          window.sessionStorage.setItem(SESSION_FLAG, "1");
+        } catch {
+          // ignore storage quota errors
+        }
+      }
+      try {
+        window.localStorage.setItem(CACHE_KEY, String(value));
+      } catch {
+        // ignore storage quota errors
+      }
+      animateTo(value);
+      if (footerPill) {
+        footerPill.title = isLocalHost
+          ? `Live global visits on ${NAMESPACE}: ${formatNum(value)} (read-only locally; click to refresh)`
+          : `Live global visits on ${NAMESPACE}: ${formatNum(value)} (counted once per session; click to refresh)`;
+      }
+    } catch {
+      footerPill?.classList.add("is-offline");
+      let cached = null;
+      try {
+        const raw = window.localStorage.getItem(CACHE_KEY);
+        if (raw !== null && Number.isFinite(Number(raw))) {
+          cached = Number(raw);
+        }
+      } catch {
+        cached = null;
+      }
+      if (cached !== null) {
+        animateTo(cached);
+        if (footerPill) {
+          footerPill.title = "Showing last cached visit count (counter service unreachable)";
+        }
+      } else {
+        setText("--");
+        if (footerPill) {
+          footerPill.title = "Visit counter temporarily unreachable";
+        }
+      }
+    }
+  }
+
+  footerPill?.addEventListener("click", () => {
+    sound.playTick();
+    loadVisits(true).then(() => {
+      if (liveStatusEl && Number.isFinite(currentDisplay)) {
+        liveStatusEl.textContent = `Website visits: ${formatNum(currentDisplay)}`;
+      }
+    });
+  });
+
+  loadVisits(false);
+}
+
+initVisitCounter();
+
