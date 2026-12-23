@@ -105,7 +105,7 @@ const ROUTES = [
     name: "FareCheck — Ride Fare Estimator",
     desc: "Estimate Pune & Mumbai transport fares and compare ride quotes",
     path: "/farecheck/",
-    href: "https://ysiddd.github.io/farecheck/",
+    href: "https://ysidd.xyz/farecheck/",
     external: true,
     keywords: "farecheck pune mumbai ola uber rapido fare map ocr",
   },
