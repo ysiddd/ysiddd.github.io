@@ -142,6 +142,14 @@ const ROUTES = [
     keywords: "repomentor github y8sidd source repo",
   },
   {
+    name: "BriefReady — Live Workspace",
+    desc: "Turn a client request into an editable project brief",
+    path: "briefready-codeastra.onrender.com",
+    href: "https://briefready-codeastra.onrender.com/",
+    external: true,
+    keywords: "briefready project brief codeastra live render",
+  },
+  {
     name: "BriefReady — GitHub Repository",
     desc: "Client request review workspace (CodeAstra India 2026)",
     path: "github.com/ysiddd/briefready-codeastra",
