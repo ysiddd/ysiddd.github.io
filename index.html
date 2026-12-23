@@ -3,94 +3,224 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0b0d11">
-  <meta name="description" content="Siddhant Yeole (ysiddd) — CS @ VIT Pune ’30. Interactive 3D portfolio showcasing Devora, Crickillion, VIT Pune 3D Campus, FareCheck, RepoMentor AI, and BriefReady.">
+  <meta name="theme-color" content="#000000">
+  <meta name="description" content="Siddhant Yeole (ysiddd) — CS @ VIT Pune ’30. Interactive 3D portfolio featuring Devora, Crickillion, VIT Pune 3D Campus, FareCheck, RepoMentor AI, and BriefReady.">
   <title>Siddhant Yeole · ysidd.xyz</title>
   <link rel="canonical" href="https://ysidd.xyz/">
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="icon" href="./favicon.ico" sizes="any">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@1,6..72,400;1,6..72,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./portfolio.css">
 </head>
-<body data-mode="hub" data-active-node="hub">
-  <div class="stage-aura" aria-hidden="true"></div>
+<body>
   <div class="ambient-grain" aria-hidden="true"></div>
-
-  <canvas id="stage-canvas" class="stage-canvas" aria-label="Interactive 3D portfolio constellation"></canvas>
-  <div id="scene-labels" class="scene-labels" aria-label="Constellation nodes"></div>
-
   <div id="cursor-layer" class="cursor-layer" aria-hidden="true">
     <canvas id="cursor-trail" class="cursor-trail"></canvas>
     <div id="cursor-reticle" class="cursor-reticle"></div>
   </div>
 
   <header class="site-hud">
-    <button id="brand-home" class="brand-pill" type="button" aria-label="Return to constellation hub">
+    <a class="brand-pill" href="#hero" aria-label="Siddhant Yeole home">
       <span class="brand-mark" aria-hidden="true">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
           <path d="M5 5L12 14L19 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M12 14V20" stroke="#f4efe6" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M12 14V20" stroke="#f6f4fb" stroke-width="2.4" stroke-linecap="round"/>
         </svg>
       </span>
-      <span class="brand-back-arrow" aria-hidden="true">←</span>
-      <span class="brand-name">Siddhant</span>
-      <span class="brand-handle">ysidd.xyz</span>
-    </button>
+      <span class="brand-code">ysidd.xyz</span>
+    </a>
 
-    <nav class="hud-actions" aria-label="Primary actions">
-      <button id="nav-about" class="hud-btn" type="button" data-open-node="about">About</button>
-      <button id="nav-contact" class="hud-btn" type="button" data-open-node="contact">Contact</button>
-      <button id="sound-toggle" class="hud-btn hud-btn--sound" type="button" aria-pressed="false" aria-label="Toggle interface sound">
+    <nav class="hud-nav" aria-label="Primary navigation">
+      <a class="hud-link hud-link--hide-xs" href="#work">work</a>
+      <a class="hud-link hud-link--hide-sm" href="#about">about</a>
+      <a class="hud-link hud-link--hide-sm" href="#constellation">map</a>
+      <a class="hud-link hud-link--hide-xs" href="#contact">contact</a>
+      <button id="sound-toggle" class="hud-btn hud-btn--sound" type="button" aria-pressed="false" aria-label="Toggle sound effects">
         <span class="sound-eq" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span class="sound-label">Sound</span>
+        <span class="sound-label">sound</span>
       </button>
       <button id="open-launcher" class="hud-btn hud-btn--jump" type="button" aria-haspopup="dialog" aria-controls="route-launcher">
-        <span>Jump</span>
+        <span>jump</span>
         <kbd aria-hidden="true">/</kbd>
       </button>
     </nav>
   </header>
 
-  <main class="viewport-main">
-    <section id="hub-intro" class="hub-intro" aria-label="Introduction">
-      <p class="hub-eyebrow">
-        <span class="signal-dot" aria-hidden="true"></span>
-        <span id="telemetry-text">RX · VIT PUNE ’30</span>
-      </p>
-      <h1 class="hub-title">
-        Interactive systems &amp; <em>playful</em> software.
-      </h1>
-      <p class="hub-cue">Drag to orbit · Tap any star · Hold core to pulse</p>
+  <main>
+    <!-- ACT I: 3D Particle Singularity Hero -->
+    <section id="hero" class="hero-section" aria-labelledby="hero-title">
+      <canvas id="hero-canvas" class="hero-canvas" aria-label="Interactive 3D particle singularity"></canvas>
+      <div class="hero-vignette" aria-hidden="true"></div>
+
+      <div class="shell hero-content">
+        <p class="code-eyebrow">
+          <span class="eyebrow-dot" aria-hidden="true"></span>
+          <span id="telemetry-text">~/ysidd.xyz · vit_pune('30)</span>
+        </p>
+        <h1 id="hero-title" class="hero-title">
+          Siddhant Yeole<br>
+          <span class="hero-code-line">// interactive systems &amp; 3D web</span>
+        </h1>
+        <div class="hero-actions">
+          <a id="hero-explore" class="btn-primary" href="#work">explore_builds() ↓</a>
+          <button id="hero-pulse" class="btn-ghost" type="button">pulse_core()</button>
+          <button id="hero-jump" class="btn-ghost" type="button">quick_jump (/)</button>
+        </div>
+      </div>
+
+      <a class="scroll-cue" href="#work" aria-label="Scroll to projects">
+        <span>scroll</span>
+        <i aria-hidden="true">↓</i>
+      </a>
     </section>
 
-    <aside id="spatial-room" class="spatial-room" aria-live="polite" hidden></aside>
+    <!-- ACT II: 3D Revolving Glass Monolith Showcase -->
+    <section id="work" class="work-section" aria-labelledby="work-heading">
+      <div class="shell section-head">
+        <div>
+          <p class="code-kicker">// 01—06 · 3D MONOLITH STAGE</p>
+          <h2 id="work-heading" class="section-title">Selected Builds</h2>
+        </div>
+        <p class="section-hint">drag to orbit · click front slab to inspect</p>
+      </div>
+
+      <div class="monolith-stage">
+        <canvas id="showcase-canvas" class="showcase-canvas" aria-label="Interactive 3D project showcase"></canvas>
+      </div>
+
+      <div class="shell monolith-controls">
+        <div class="monolith-dock" role="group" aria-label="Project selector">
+          <button id="monolith-prev" class="dock-arrow" type="button" aria-label="Previous project">←</button>
+          <div id="monolith-tabs" class="monolith-tabs" role="tablist" aria-label="Projects"></div>
+          <button id="monolith-next" class="dock-arrow" type="button" aria-label="Next project">→</button>
+        </div>
+        <button id="monolith-inspect" class="btn-primary monolith-inspect-btn" type="button">
+          <span id="inspect-label">Inspect Devora</span>
+          <span aria-hidden="true">↗</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ACT III: About & Interactive Exploration Matrix -->
+    <section id="about" class="about-section" aria-labelledby="about-heading">
+      <div class="shell about-grid">
+        <div class="about-left">
+          <p class="code-kicker">// PROFILE · LINKEDIN / Y-SIDD</p>
+          <h2 id="about-heading" class="section-title">AI/ML, Mathematics, Startups &amp; Sports.</h2>
+          <pre class="about-code-card"><code><span class="tk-kw">const</span> siddhant = {
+  degree: <span class="tk-str">"B.Tech CSE @ VIT Pune ’30"</span>,
+  focus:  [<span class="tk-str">"AI/ML"</span>, <span class="tk-str">"Math"</span>, <span class="tk-str">"3D Web"</span>, <span class="tk-str">"Ventures"</span>],
+  sports: [<span class="tk-str">"Cricket"</span>, <span class="tk-str">"Football"</span>, <span class="tk-str">"NBA"</span>, <span class="tk-str">"F1"</span>, <span class="tk-str">"Tennis"</span>],
+};</code></pre>
+          <p class="about-aspiration">
+            Working toward the intersection of foundational technological research and deep-tech entrepreneurship.
+          </p>
+          <div id="about-skills" class="skill-chips" aria-label="Technical stack"></div>
+        </div>
+
+        <div class="about-right">
+          <p class="code-kicker">// CLICK TO EXPLORE PILLARS</p>
+          <div id="pillar-list" class="pillar-list" role="tablist" aria-label="Exploration areas"></div>
+          <div id="pillar-detail" class="pillar-detail" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACT IV: RepoMentor × Kerago Summary 3D Constellation -->
+    <section id="constellation" class="constellation-section" aria-labelledby="constellation-heading">
+      <div class="constellation-header shell">
+        <div>
+          <p class="code-kicker">// SUMMARY UNIVERSE · REPOMENTOR × KERAGO</p>
+          <h2 id="constellation-heading" class="section-title">Everything Connected</h2>
+        </div>
+        <div class="constellation-tools">
+          <button id="c-autorotate" class="hud-btn" type="button" aria-pressed="true">auto_orbit</button>
+          <button id="c-reset" class="hud-btn" type="button">reset_view</button>
+        </div>
+      </div>
+
+      <div class="constellation-stage">
+        <canvas id="constellation-canvas" class="constellation-canvas" aria-label="Summary 3D constellation graph"></canvas>
+        <div id="constellation-labels" class="constellation-labels"></div>
+        <div id="constellation-tooltip" class="constellation-tooltip" hidden></div>
+
+        <aside id="constellation-inspector" class="constellation-inspector" aria-live="polite" hidden></aside>
+
+        <div class="constellation-meta" aria-hidden="true">
+          <span>28 nodes · 39 synaptic links</span>
+          <small>click any star to fly &amp; inspect</small>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACT V: Minimal Contact & Subpages Footer -->
+    <section id="contact" class="contact-section" aria-labelledby="contact-heading">
+      <div class="shell contact-wrap">
+        <div class="contact-head">
+          <p class="code-kicker">// CONNECT · PUNE, INDIA</p>
+          <h2 id="contact-heading" class="section-title">Let’s build something worth exploring.</h2>
+        </div>
+
+        <div class="contact-grid">
+          <div class="contact-card">
+            <span class="contact-label">email</span>
+            <span class="contact-val">yeole8siddhant@gmail.com</span>
+            <div class="contact-card-actions">
+              <a class="mini-pill" href="mailto:yeole8siddhant@gmail.com">mail ↗</a>
+              <button id="copy-email" class="mini-pill" type="button" data-copy-raw="yeole8siddhant@gmail.com">copy</button>
+            </div>
+          </div>
+
+          <div class="contact-card">
+            <span class="contact-label">phone</span>
+            <span id="phone-display" class="contact-val">+91 ••••• •6833</span>
+            <div id="phone-actions" class="contact-card-actions">
+              <button id="reveal-phone" class="mini-pill" type="button">reveal &amp; copy</button>
+            </div>
+          </div>
+
+          <div class="contact-socials" id="contact-socials"></div>
+        </div>
+      </div>
+    </section>
   </main>
 
-  <nav id="bottom-dock" class="bottom-dock" aria-label="Project switcher">
-    <button id="dock-prev" class="dock-step" type="button" aria-label="Previous node">←</button>
-    <div id="dock-track" class="dock-track" role="tablist" aria-label="Portfolio constellation nodes"></div>
-    <button id="dock-next" class="dock-step" type="button" aria-label="Next node">→</button>
-  </nav>
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <span class="footer-brand">siddhant yeole · ysidd.xyz</span>
+      <nav class="footer-links" aria-label="Hosted subpages">
+        <a href="./devora/">/devora/</a>
+        <a href="./crickillion/">/crickillion/</a>
+        <a href="./campus/">/campus/</a>
+        <a href="https://ysidd.xyz/farecheck/" target="_blank" rel="noopener noreferrer">/farecheck/ ↗</a>
+        <a href="./repomentor/">/repomentor/</a>
+        <a href="https://briefready-codeastra.onrender.com/" target="_blank" rel="noopener noreferrer">briefready ↗</a>
+      </nav>
+    </div>
+  </footer>
 
-  <p id="live-status" class="sr-only" aria-live="polite"></p>
+  <!-- Click-to-Reveal Project Inspection Dialog -->
+  <dialog id="project-modal" class="project-modal" aria-labelledby="pm-title"></dialog>
 
+  <!-- Quick Jump Command Palette -->
   <dialog id="route-launcher" class="launcher-dialog" aria-labelledby="launcher-label">
     <div class="launcher-head">
       <span class="launcher-prompt" aria-hidden="true">/</span>
       <label id="launcher-label" class="sr-only" for="launcher-input">Jump to a project, section, or route</label>
-      <input id="launcher-input" class="launcher-input" type="text" autocomplete="off" spellcheck="false" placeholder="Jump to devora, cricket, campus, farecheck, about, contact…">
-      <button id="launcher-close" class="launcher-close" type="button">Esc</button>
+      <input id="launcher-input" class="launcher-input" type="text" autocomplete="off" spellcheck="false" placeholder="jump to devora, cricket, campus, farecheck, about, map…">
+      <button id="launcher-close" class="launcher-close" type="button">esc</button>
     </div>
     <ul id="launcher-results" class="launcher-results" role="listbox" aria-label="Matching routes"></ul>
-    <p id="launcher-empty" class="launcher-empty" hidden>No matching routes found.</p>
+    <p id="launcher-empty" class="launcher-empty" hidden>no matching routes found.</p>
     <div class="launcher-foot">
-      <span>↑↓ navigate · Enter open</span>
-      <span>1–6 projects · Esc back</span>
+      <span>↑↓ select · enter open</span>
+      <span>esc close</span>
     </div>
   </dialog>
 
+  <p id="live-status" class="sr-only" aria-live="polite"></p>
   <script type="module" src="./portfolio.js"></script>
 </body>
 </html>
