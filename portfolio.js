@@ -426,19 +426,63 @@ if (pillarListEl) {
   selectPillar(ABOUT_DATA.pillars[0].id);
 }
 
-// 5. ACT IV: Bottom RepoMentor × Kerago Summary Constellation
+// 5. ACT IV: RepoMentor Constellation Summary
+const cStage = document.getElementById("constellation-stage");
 const cCanvas = document.getElementById("constellation-canvas");
 const cLabels = document.getElementById("constellation-labels");
 const cTooltip = document.getElementById("constellation-tooltip");
 const cInspector = document.getElementById("constellation-inspector");
+const cNav = document.getElementById("constellation-nav");
+const cNavList = document.getElementById("c-nav-list");
+const cNavClose = document.getElementById("c-nav-close");
+const cListBtn = document.getElementById("c-list-btn");
 const cAutoRotateBtn = document.getElementById("c-autorotate");
 const cResetBtn = document.getElementById("c-reset");
+const cZoomInBtn = document.getElementById("c-zoom-in");
+const cZoomOutBtn = document.getElementById("c-zoom-out");
+const cReplayBtn = document.getElementById("c-replay");
+const cSearchInput = document.getElementById("c-search");
+const cFilterBtns = [...document.querySelectorAll("[data-c-filter]")];
+const cNodeCountEl = document.getElementById("c-node-count");
+const cEdgeCountEl = document.getElementById("c-edge-count");
+const cMetaSubEl = document.getElementById("c-meta-sub");
 
 const cNodeMap = new Map(CONSTELLATION_GRAPH.nodes.map((n) => [n.id, n]));
 let constellationScene = null;
+let cCurrentFilter = "all";
+
+function renderNavigator(query = "") {
+  if (!cNavList) return;
+  const q = query.trim().toLowerCase();
+  cNavList.replaceChildren();
+  const list = CONSTELLATION_GRAPH.nodes.filter((n) => {
+    if (cCurrentFilter === "structure" && !["repository", "module"].includes(n.type)) return false;
+    if (cCurrentFilter === "builds" && !["repository", "module", "entry"].includes(n.type)) return false;
+    if (!q) return true;
+    return `${n.label} ${n.path} ${n.technology || ""}`.toLowerCase().includes(q);
+  });
+  list.forEach((n) => {
+    const item = el("button", "c-nav-item");
+    item.type = "button";
+    item.setAttribute("aria-current", String(constellationScene?.selectedId === n.id));
+    item.append(el("span", "", n.label), el("small", "", n.type));
+    item.addEventListener("click", () => {
+      sound.playSelect(n.id.length);
+      constellationScene?.selectNode(n.id);
+      if (window.innerWidth <= 860 && cNav) {
+        cNav.hidden = true;
+        cListBtn?.setAttribute("aria-expanded", "false");
+      }
+    });
+    cNavList.append(item);
+  });
+}
 
 function renderConstellationInspector(nodeId) {
   if (!cInspector) return;
+  cStage?.classList.toggle("has-selection", Boolean(nodeId));
+  renderNavigator(cSearchInput?.value || "");
+
   if (!nodeId) {
     cInspector.hidden = true;
     cInspector.replaceChildren();
@@ -450,34 +494,25 @@ function renderConstellationInspector(nodeId) {
   cInspector.replaceChildren();
 
   const top = el("div", "ci-top");
-  top.append(el("span", "", `NODE // ${node.type.toUpperCase()}`));
-  const back = el("button", "ci-back", "← pull back");
-  back.type = "button";
-  back.addEventListener("click", () => {
+  top.append(el("span", "", node.type.toUpperCase()));
+  const closeBtn = el("button", "c-close-btn", "×");
+  closeBtn.type = "button";
+  closeBtn.setAttribute("aria-label", "Close inspector");
+  closeBtn.addEventListener("click", () => {
     sound.playReturn();
     constellationScene?.selectNode(null);
   });
-  top.append(back);
+  top.append(closeBtn);
 
   const title = el("h3", "ci-title", node.label);
   const path = el("p", "ci-path", node.path);
+  const divider = el("div", "ci-divider");
+  const overLabel = el("p", "ci-eyebrow", "OVERVIEW");
   const sum = el("p", "ci-summary", node.summary);
 
-  const wiredLabel = el("p", "ci-wired-label", "wired to");
-  const wiredList = el("div", "ci-wired-list");
-  const connectedIds = [...(constellationScene?.getConnectedSet(node.id) || [])].filter((id) => id !== node.id);
-
-  connectedIds.forEach((cid) => {
-    const cn = cNodeMap.get(cid);
-    if (!cn) return;
-    const chip = el("button", "ci-wired-chip", cn.label);
-    chip.type = "button";
-    chip.addEventListener("click", () => {
-      sound.playTick();
-      constellationScene?.selectNode(cn.id);
-    });
-    wiredList.append(chip);
-  });
+  const tags = el("div", "ci-tags");
+  if (node.technology) tags.append(el("span", "", node.technology));
+  tags.append(el("span", "", "Portfolio graph"));
 
   const actions = el("div", "ci-actions");
   if (node.actionType === "project") {
@@ -502,7 +537,37 @@ function renderConstellationInspector(nodeId) {
     actions.append(a);
   }
 
-  cInspector.append(top, title, path, sum, wiredLabel, wiredList, actions);
+  const conns = CONSTELLATION_GRAPH.edges.filter(([s, t]) => s === node.id || t === node.id);
+  const connHead = el("div", "ci-conn-head");
+  connHead.append(el("span", "", "CONNECTIONS"), el("span", "", String(conns.length).padStart(2, "0")));
+
+  const connList = el("div", "ci-conn-list");
+  conns.forEach(([s, t, kind]) => {
+    const isSource = s === node.id;
+    const other = cNodeMap.get(isSource ? t : s);
+    if (!other) return;
+    const relation =
+      kind === "contains"
+        ? isSource
+          ? "Contains"
+          : "Contained in"
+        : isSource
+          ? "Connects"
+          : "Used by";
+
+    const row = el("button", "ci-conn-row");
+    row.type = "button";
+    const info = el("span");
+    info.append(el("small", "", relation), el("strong", "", other.label));
+    row.append(info, el("span", "ci-conn-type", other.type));
+    row.addEventListener("click", () => {
+      sound.playTick();
+      constellationScene?.selectNode(other.id);
+    });
+    connList.append(row);
+  });
+
+  cInspector.append(top, title, path, divider, overLabel, sum, tags, actions, connHead, connList);
   cInspector.hidden = false;
 }
 
@@ -521,7 +586,30 @@ if (cCanvas && cLabels) {
       renderConstellationInspector(id);
     },
   });
+  renderNavigator("");
 }
+
+cFilterBtns.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    sound.playTick();
+    cCurrentFilter = btn.dataset.cFilter || "all";
+    cFilterBtns.forEach((b) => b.setAttribute("aria-selected", String(b === btn)));
+    const stats = constellationScene?.setFilter({ mode: cCurrentFilter, query: cSearchInput?.value || "" });
+    if (stats && cNodeCountEl && cEdgeCountEl && cMetaSubEl) {
+      cNodeCountEl.textContent = String(stats.nodesCount).padStart(2, "0");
+      cEdgeCountEl.textContent = String(stats.edgesCount).padStart(2, "0");
+      const label = cCurrentFilter === "all" ? "ALL NODES" : cCurrentFilter === "structure" ? "STRUCTURE" : "BUILDS & HUBS";
+      cMetaSubEl.innerHTML = `${label} <span>/</span> ALL RELATIONSHIPS`;
+    }
+    renderNavigator(cSearchInput?.value || "");
+  });
+});
+
+cSearchInput?.addEventListener("input", (e) => {
+  const q = e.target.value;
+  constellationScene?.setFilter({ mode: cCurrentFilter, query: q });
+  renderNavigator(q);
+});
 
 let cAuto = true;
 cAutoRotateBtn?.addEventListener("click", () => {
@@ -529,9 +617,33 @@ cAutoRotateBtn?.addEventListener("click", () => {
   cAutoRotateBtn.setAttribute("aria-pressed", String(cAuto));
   constellationScene?.setAutoRotate(cAuto);
 });
+cZoomInBtn?.addEventListener("click", () => {
+  sound.playTick();
+  constellationScene?.zoomIn();
+});
+cZoomOutBtn?.addEventListener("click", () => {
+  sound.playTick();
+  constellationScene?.zoomOut();
+});
+cReplayBtn?.addEventListener("click", () => {
+  sound.playSpark();
+  constellationScene?.replayFormation();
+});
 cResetBtn?.addEventListener("click", () => {
   sound.playReturn();
-  constellationScene?.selectNode(null);
+  constellationScene?.resetCamera();
+});
+cListBtn?.addEventListener("click", () => {
+  if (!cNav) return;
+  sound.playTick();
+  const opening = cNav.hidden;
+  cNav.hidden = !opening;
+  cListBtn.setAttribute("aria-expanded", String(opening));
+});
+cNavClose?.addEventListener("click", () => {
+  if (!cNav) return;
+  cNav.hidden = true;
+  cListBtn?.setAttribute("aria-expanded", "false");
 });
 
 // 6. ACT V: Contact Actions

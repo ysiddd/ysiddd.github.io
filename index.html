@@ -133,30 +133,57 @@
       </div>
     </section>
 
-    <!-- ACT IV: RepoMentor × Kerago Summary 3D Constellation -->
+    <!-- ACT IV: RepoMentor Constellation Summary -->
     <section id="constellation" class="constellation-section" aria-labelledby="constellation-heading">
       <div class="constellation-header shell">
         <div>
-          <p class="code-kicker">// SUMMARY UNIVERSE · REPOMENTOR × KERAGO</p>
+          <p class="code-kicker">// REPOMENTOR ARCHITECTURE · LIVE PORTFOLIO MAP</p>
           <h2 id="constellation-heading" class="section-title">Everything Connected</h2>
         </div>
         <div class="constellation-tools">
-          <button id="c-autorotate" class="hud-btn" type="button" aria-pressed="true">auto_orbit</button>
-          <button id="c-reset" class="hud-btn" type="button">reset_view</button>
+          <div class="c-filter-group" role="tablist" aria-label="Filter constellation nodes">
+            <button class="hud-btn c-filter-btn" type="button" data-c-filter="all" aria-selected="true">all</button>
+            <button class="hud-btn c-filter-btn" type="button" data-c-filter="structure" aria-selected="false">structure</button>
+            <button class="hud-btn c-filter-btn" type="button" data-c-filter="builds" aria-selected="false">builds</button>
+          </div>
+          <label class="c-search-box" aria-label="Highlight stars by name">
+            <span aria-hidden="true">/</span>
+            <input id="c-search" type="search" autocomplete="off" spellcheck="false" placeholder="filter stars…">
+          </label>
+          <a class="hud-btn" href="./repomentor/#/explore/demo">full demo ↗</a>
         </div>
       </div>
 
-      <div class="constellation-stage">
-        <canvas id="constellation-canvas" class="constellation-canvas" aria-label="Summary 3D constellation graph"></canvas>
-        <div id="constellation-labels" class="constellation-labels"></div>
-        <div id="constellation-tooltip" class="constellation-tooltip" hidden></div>
-
-        <aside id="constellation-inspector" class="constellation-inspector" aria-live="polite" hidden></aside>
-
-        <div class="constellation-meta" aria-hidden="true">
-          <span>28 nodes · 39 synaptic links</span>
-          <small>click any star to fly &amp; inspect</small>
+      <div id="constellation-stage" class="constellation-stage">
+        <div class="constellation-canvas-wrap">
+          <canvas id="constellation-canvas" class="constellation-canvas" aria-label="Interactive 3D RepoMentor portfolio constellation"></canvas>
+          <div id="constellation-labels" class="constellation-labels" aria-hidden="true"></div>
+          <div id="constellation-tooltip" class="node-tooltip projected-label" hidden></div>
         </div>
+
+        <div class="graph-meta" aria-live="polite">
+          <p><strong id="c-node-count">28</strong> nodes <span>·</span> <strong id="c-edge-count">39</strong> relationships</p>
+          <small id="c-meta-sub">ALL NODES <span>/</span> ALL RELATIONSHIPS</small>
+        </div>
+
+        <div class="graph-controls" role="group" aria-label="Constellation camera and navigation controls">
+          <button id="c-zoom-in" class="c-icon-btn" type="button" title="Zoom in" aria-label="Zoom in">+</button>
+          <button id="c-zoom-out" class="c-icon-btn" type="button" title="Zoom out" aria-label="Zoom out">−</button>
+          <button id="c-autorotate" class="c-icon-btn" type="button" aria-pressed="true" title="Toggle auto orbit" aria-label="Toggle auto orbit">↻</button>
+          <button id="c-replay" class="c-icon-btn" type="button" title="Replay formation bloom" aria-label="Replay formation animation">✦</button>
+          <button id="c-reset" class="c-icon-btn" type="button" title="Reset camera" aria-label="Reset camera">⌖</button>
+          <button id="c-list-btn" class="c-icon-btn" type="button" aria-expanded="false" aria-controls="constellation-nav" title="Node navigator" aria-label="Open node navigator">☰</button>
+        </div>
+
+        <aside id="constellation-nav" class="constellation-nav" aria-label="Node navigator" hidden>
+          <div class="c-nav-head">
+            <span>NODE NAVIGATOR</span>
+            <button id="c-nav-close" class="c-close-btn" type="button" aria-label="Close navigator">×</button>
+          </div>
+          <div id="c-nav-list" class="c-nav-list"></div>
+        </aside>
+
+        <aside id="constellation-inspector" class="constellation-inspector" aria-label="Node inspector" aria-live="polite" hidden></aside>
       </div>
     </section>
 

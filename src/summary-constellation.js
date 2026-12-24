@@ -1,47 +1,17 @@
 import * as THREE from "../assets/vendor/three.module.min.js";
 
-const HALO_VERT = `
-  varying vec3 vNormal;
-  varying vec3 vViewDir;
-  void main() {
-    vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
-    vNormal = normalize(normalMatrix * normal);
-    vViewDir = normalize(-mvPos.xyz);
-    gl_Position = projectionMatrix * mvPos;
-  }
-`;
-
-const HALO_FRAG = `
-  uniform vec3 uColor;
-  uniform float uStrength;
-  varying vec3 vNormal;
-  varying vec3 vViewDir;
-  void main() {
-    float softness = pow(max(dot(normalize(vNormal), normalize(vViewDir)), 0.0), 3.0);
-    gl_FragColor = vec4(uColor, softness * uStrength);
-  }
-`;
-
-const PULSE_VERT = `
-  attribute float aStrength;
-  uniform float uPixelRatio;
-  varying float vStrength;
-  void main() {
-    vStrength = aStrength;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-    gl_PointSize = 6.0 * uPixelRatio;
-  }
-`;
-
-const PULSE_FRAG = `
-  uniform vec3 uColor;
-  varying float vStrength;
-  void main() {
-    float radius = length(gl_PointCoord - vec2(0.5)) * 2.0;
-    float glow = exp(-radius * radius * 5.8) * (1.0 - smoothstep(0.75, 1.0, radius));
-    gl_FragColor = vec4(uColor, glow * vStrength);
-  }
-`;
+// RepoMentor timing & animation constants (from RepoMentor ConstellationCanvas & experienceStore)
+const TIMING = {
+  playbackRate: 1.9,
+  nodeBloom: 2.9,
+  childBloom: 1.35,
+  edgeDraw: 2.1,
+  pulseFade: 0.22,
+  labelStart: 0.55,
+  labelTyping: 1.6,
+  childLabelStart: 0.1,
+  childLabelTyping: 0.8,
+};
 
 function clamp(v, min, max) {
   return Math.max(min, Math.min(max, v));
@@ -51,43 +21,179 @@ function damp(curr, target, lambda, dt) {
   return curr + (target - curr) * (1 - Math.exp(-lambda * dt));
 }
 
-function fibonacciPoint(i, n, r) {
-  const y = 1 - ((i + 0.5) / Math.max(1, n)) * 2;
-  const rad = Math.sqrt(Math.max(0, 1 - y * y));
-  const theta = i * Math.PI * (3 - Math.sqrt(5));
-  return new THREE.Vector3(Math.cos(theta) * rad * r, y * r, Math.sin(theta) * rad * r);
+function fnvHash(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h = Math.imul(h ^ str.charCodeAt(i), 16777619);
+  }
+  h = Math.imul(h ^ (h >>> 16), 2246822507);
+  h = Math.imul(h ^ (h >>> 13), 3266489909);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
-function computeConstellationLayout(nodes) {
-  const positions = new Map();
+function motionFor(id) {
+  return {
+    bloom: 1.14 + fnvHash(`${id}:bloom`) * 0.22,
+    lead: 1.05 + fnvHash(`${id}:lead`) * 0.15,
+    launchOffset: fnvHash(`${id}:launch`) * 0.1,
+    swell: 0.07 + fnvHash(`${id}:swell`) * 0.08,
+    rim: 0.26 + fnvHash(`${id}:rim`) * 0.16,
+  };
+}
+
+function bloomSpan(isRoot, childBloom = TIMING.childBloom) {
+  return 2 * (isRoot ? 1 : childBloom / TIMING.nodeBloom);
+}
+
+function smoothstep01(t, start, dur) {
+  const x = clamp((t - start) / dur, 0, 1);
+  return x * x * (3 - 2 * x);
+}
+
+function quintic(t) {
+  const x = clamp(t, 0, 1);
+  return x * x * x * (x * (x * 6 - 15) + 10);
+}
+
+function buildDelays(nodes) {
+  const map = new Map(nodes.map((n) => [n.id, n]));
+  const depths = new Map();
+  const getDepth = (node, seen = new Set()) => {
+    if (depths.has(node.id)) return depths.get(node.id);
+    if (seen.has(node.id)) return 0;
+    seen.add(node.id);
+    const parent = node.parentId ? map.get(node.parentId) : undefined;
+    const d = parent ? getDepth(parent, seen) + 1 : 0;
+    depths.set(node.id, d);
+    return d;
+  };
+
+  const ordered = [...nodes].sort((a, b) => a.id.localeCompare(b.id));
+  ordered.forEach((n) => getDepth(n));
+
+  const rank = { repository: 0, module: 1, directory: 1, entry: 2, file: 3, symbol: 4 };
+  ordered.sort(
+    (a, b) =>
+      depths.get(a.id) - depths.get(b.id) ||
+      (rank[a.type] ?? 3) - (rank[b.type] ?? 3) ||
+      a.id.localeCompare(b.id),
+  );
+
+  let prevKey = "";
+  let waveStart = 0;
+  let waveEnd = 0;
+  const delays = new Map();
+  ordered.forEach((n, idx) => {
+    const key = `${depths.get(n.id)}:${rank[n.type] ?? 3}`;
+    if (idx > 0 && key !== prevKey) waveStart = waveEnd;
+    prevKey = key;
+    const m = motionFor(n.id);
+    const isRoot = !n.parentId;
+    const start = isRoot ? waveStart : waveStart + m.launchOffset + m.lead;
+    waveEnd = Math.max(waveEnd, start + bloomSpan(isRoot, m.bloom));
+    delays.set(n.id, start);
+  });
+  return delays;
+}
+
+function edgeSchedule(edge, delays) {
+  const sTime = delays.get(edge.source) ?? 0;
+  const tTime = delays.get(edge.target) ?? 0;
+  const sourceLater = sTime > tTime;
+  const to = sourceLater ? edge.source : edge.target;
+  const from = sourceLater ? edge.target : edge.source;
+  const m = motionFor(to);
+  const isContains = edge.kind === "contains";
+  return {
+    from,
+    to,
+    start: Math.max(0, Math.max(sTime, tTime) + (isContains ? -m.lead : bloomSpan(false, m.bloom) + fnvHash(`${edge.id}:wait`) * 0.16)),
+    duration: isContains ? m.lead + bloomSpan(false, m.bloom) + 0.04 : 1.6 + fnvHash(`${edge.id}:travel`) * 0.45,
+    strength: 0.65 + fnvHash(`${edge.id}:light`) * 0.3,
+    tail: 0.08 + fnvHash(`${edge.id}:tail`) * 0.08,
+  };
+}
+
+function starMotion(t, delay, isRoot, m) {
+  const local = (t - delay) * (isRoot ? 1 : TIMING.nodeBloom / (m?.bloom ?? TIMING.childBloom));
+  const bloom = quintic(local / 2);
+  const settle = quintic((local - 2) / (TIMING.nodeBloom - 2));
+  const rimWave = quintic(local / 1.5) * (1 - settle);
+  const swell = isRoot ? 0.12 : m?.swell ?? 0.12;
+  const coreScale = Math.max(0.001, bloom * (1 + swell * (1 - settle)));
+  return {
+    coreScale,
+    haloScale: coreScale * 1.65,
+    light: quintic(local / 1.6),
+    haloLight: quintic(local / 1.8) * (0.7 + rimWave * (isRoot ? 0.4 : m?.rim ?? 0.4)),
+  };
+}
+
+function edgeProgress(t, start, duration = TIMING.edgeDraw) {
+  return {
+    progress: smoothstep01(t, start, duration),
+    light: smoothstep01(t, start, 0.12) * (1 - smoothstep01(t, start + duration, TIMING.pulseFade)),
+  };
+}
+
+function ambientPulses(t, segCount) {
+  if (t < 0 || segCount === 0) return [];
+  const out = [];
+  for (let lane = 0; lane < 2; lane++) {
+    const laneT = t - lane * 2.3;
+    if (laneT < 0) continue;
+    const cycle = Math.floor(laneT / 4.6);
+    const key = `ambient:${lane}:${cycle}`;
+    const wait = cycle * 4.6 + fnvHash(`${key}:wait`) * 0.65;
+    const speed = 1.5 + fnvHash(`${key}:speed`) * 0.9;
+    const st = edgeProgress(laneT, wait, speed);
+    if (st.light > 0) {
+      out.push({
+        index: Math.floor(fnvHash(`${key}:edge`) * segCount),
+        progress: st.progress,
+        light: st.light * (0.3 + fnvHash(`${key}:light`) * 0.2),
+        reverse: fnvHash(`${key}:direction`) > 0.5,
+      });
+    }
+  }
+  return out;
+}
+
+function fibonacciSphere(i, total, radius) {
+  const y = 1 - ((i + 0.5) / Math.max(1, total)) * 2;
+  const r = Math.sqrt(Math.max(0, 1 - y * y));
+  const theta = i * Math.PI * (3 - Math.sqrt(5));
+  return [Math.cos(theta) * r * radius, y * radius, Math.sin(theta) * r * radius];
+}
+
+function computeLayout(nodes) {
+  const pos = new Map();
   const roots = nodes.filter((n) => !n.parentId);
-  roots.forEach((n) => positions.set(n.id, new THREE.Vector3(0, 0, 0)));
+  roots.forEach((n) => pos.set(n.id, [0, 0, 0]));
 
   const modules = nodes
     .filter((n) => roots.some((r) => r.id === n.parentId))
     .sort((a, b) => a.id.localeCompare(b.id));
 
   modules.forEach((mod, idx) => {
-    const modPos = fibonacciPoint(idx, modules.length, 3.1);
-    positions.set(mod.id, modPos);
-
+    const mPos = fibonacciSphere(idx, modules.length, 3.05);
+    pos.set(mod.id, mPos);
     const children = nodes
       .filter((n) => n.parentId === mod.id)
       .sort((a, b) => a.id.localeCompare(b.id));
-
     children.forEach((child, cIdx) => {
-      const local = fibonacciPoint(cIdx, children.length, 1.18);
-      positions.set(child.id, modPos.clone().add(local));
+      const cPos = fibonacciSphere(cIdx, children.length, 1.1);
+      pos.set(child.id, [mPos[0] + cPos[0], mPos[1] + cPos[1], mPos[2] + cPos[2]]);
     });
   });
 
-  nodes.forEach((n, idx) => {
-    if (!positions.has(n.id)) {
-      positions.set(n.id, fibonacciPoint(idx, nodes.length, 3.9));
-    }
-  });
+  [...nodes]
+    .sort((a, b) => a.id.localeCompare(b.id))
+    .forEach((n, idx) => {
+      if (!pos.has(n.id)) pos.set(n.id, fibonacciSphere(idx, nodes.length, 4));
+    });
 
-  return positions;
+  return pos;
 }
 
 export class SummaryConstellationScene {
@@ -99,6 +205,7 @@ export class SummaryConstellationScene {
     reducedMotion = false,
     onSelectNode,
     onHoverNode,
+    onInteract,
   }) {
     this.canvas = canvas;
     this.labelsContainer = labelsContainer;
@@ -107,42 +214,69 @@ export class SummaryConstellationScene {
     this.reducedMotion = reducedMotion;
     this.onSelectNode = onSelectNode;
     this.onHoverNode = onHoverNode;
+    this.onInteract = onInteract;
 
     this.width = canvas.clientWidth || window.innerWidth;
     this.height = canvas.clientHeight || 620;
-    this.inView = true;
+    this.inView = false;
+    this.formationStarted = false;
     this.disposed = false;
     this.useFallback2D = false;
 
     this.selectedId = null;
     this.hoveredId = null;
     this.autoRotate = true;
+    this.pausedHover = false;
+    this.filterMode = "all"; // "all" | "structure" | "builds"
+    this.filterQuery = "";
 
+    const startDist = this.getDefaultDistance();
     this.camSpherical = {
-      theta: 0.4,
-      phi: 1.44,
-      radius: this.getDefaultRadius(),
+      theta: 0.08,
+      phi: 1.52,
+      radius: reducedMotion ? startDist : startDist + 5,
     };
-    this.camGoal = { ...this.camSpherical };
+    this.camGoal = {
+      theta: 0.08,
+      phi: 1.52,
+      radius: startDist,
+    };
     this.lookTarget = new THREE.Vector3(0, 0, 0);
     this.lookGoal = new THREE.Vector3(0, 0, 0);
 
     this.pointerNDC = new THREE.Vector2(-99, -99);
     this.drag = { active: false, lastX: 0, lastY: 0, distance: 0 };
 
+    this.nodes = this.graph.nodes;
+    this.nodeMap = new Map(this.nodes.map((n) => [n.id, n]));
+    this.edges = this.graph.edges.map(([source, target, kind], idx) => ({
+      id: `${kind}:${source}:${target}:${idx}`,
+      source,
+      target,
+      kind,
+    }));
+
+    this.positions = computeLayout(this.nodes);
+    this.delays = buildDelays(this.nodes);
+    this.totalDuration =
+      Math.max(0, ...this.delays.values()) +
+      Math.max(TIMING.nodeBloom, bloomSpan(false, 1.36) + 0.16 + 2.05 + TIMING.pulseFade);
+    this.timeline = reducedMotion ? this.totalDuration : 0;
+
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(42, this.width / Math.max(1, this.height), 0.1, 100);
+    this.scene.background = new THREE.Color("#000000");
+    this.camera = new THREE.PerspectiveCamera(43, this.width / Math.max(1, this.height), 0.1, 100);
     this.raycaster = new THREE.Raycaster();
     this.clock = new THREE.Clock();
 
-    this.positions = computeConstellationLayout(this.graph.nodes);
-    this.nodeMap = new Map(this.graph.nodes.map((n) => [n.id, n]));
-    this.nodeMeshes = [];
-    this.labelEls = new Map();
-    this.wireBeacons = [];
+    this.starMeta = [];
     this.edgeSegments = [];
+    this.labelEls = new Map();
+    this.filteredNodesSet = new Set(this.nodes.map((n) => n.id));
+    this.connectedSet = new Set();
 
-    this.buildGraph();
+    this.buildStars();
+    this.buildEdges();
     this.initRenderer();
     this.buildLabels();
     this.bindEvents();
@@ -150,246 +284,192 @@ export class SummaryConstellationScene {
     this.animate();
   }
 
-  getDefaultRadius() {
-    if (this.width < 600) return 12.6;
-    if (this.width < 960) return 11.4;
-    return 10.8;
+  getDefaultDistance() {
+    return this.width < 650 ? 17 : 13;
   }
 
-  buildGraph() {
-    const coreGeo = new THREE.SphereGeometry(1, 14, 12);
-    const haloGeo = new THREE.SphereGeometry(1, 18, 14);
-    const hitGeo = new THREE.SphereGeometry(0.32, 8, 8);
-    const hitMat = new THREE.MeshBasicMaterial({ visible: false });
+  buildStars() {
+    const count = this.nodes.length;
+    const coreGeo = new THREE.SphereGeometry(1, 10, 8);
+    const coreMat = new THREE.MeshBasicMaterial({ toneMapped: false });
+    this.coreInstanced = new THREE.InstancedMesh(coreGeo, coreMat, count);
+    this.coreInstanced.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
 
-    const lavColor = new THREE.Color("#b49cff");
-    const ivoryColor = new THREE.Color("#f6f4fb");
-
-    this.starData = this.graph.nodes.map((node) => {
-      const pos = this.positions.get(node.id);
-      const baseSize =
-        node.type === "repository"
-          ? 0.095
-          : node.type === "module"
-            ? 0.068
-            : node.type === "entry"
-              ? 0.056
-              : 0.032;
-
-      const isAccent = node.type === "repository" || node.type === "module" || node.type === "entry";
-      const starCol = isAccent ? lavColor.clone() : ivoryColor.clone();
-
-      const coreMat = new THREE.MeshBasicMaterial({
-        color: starCol.clone(),
-        transparent: true,
-        opacity: 0.95,
-      });
-      const core = new THREE.Mesh(coreGeo, coreMat);
-      core.position.copy(pos);
-      core.scale.setScalar(baseSize);
-
-      const haloMat = new THREE.ShaderMaterial({
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        uniforms: {
-          uColor: { value: starCol.clone() },
-          uStrength: { value: isAccent ? 0.34 : 0.2 },
-        },
-        vertexShader: HALO_VERT,
-        fragmentShader: HALO_FRAG,
-      });
-      const halo = new THREE.Mesh(haloGeo, haloMat);
-      halo.position.copy(pos);
-      halo.scale.setScalar(baseSize * 2.8);
-
-      const hit = new THREE.Mesh(hitGeo, hitMat);
-      hit.position.copy(pos);
-      hit.userData.nodeId = node.id;
-
-      this.scene.add(core, halo, hit);
-      this.nodeMeshes.push(hit);
-
-      // Kerago-style delicate rotating wireframe polyhedra / orbital rings on hubs
-      if (node.type === "repository" || node.type === "module") {
-        const cageGeo =
-          node.type === "repository"
-            ? new THREE.IcosahedronGeometry(0.32, 0)
-            : new THREE.OctahedronGeometry(0.21, 0);
-        const cageMat = new THREE.MeshBasicMaterial({
-          color: 0xb49cff,
-          wireframe: true,
-          transparent: true,
-          opacity: node.type === "repository" ? 0.36 : 0.28,
-        });
-        const cage = new THREE.Mesh(cageGeo, cageMat);
-        cage.position.copy(pos);
-        this.scene.add(cage);
-
-        let ring = null;
-        if (node.type === "repository" || node.id === "mod-craft" || node.id === "mod-research") {
-          ring = new THREE.Mesh(
-            new THREE.TorusGeometry(node.type === "repository" ? 0.46 : 0.28, 0.005, 6, 48),
-            new THREE.MeshBasicMaterial({
-              color: 0xdcd1ff,
-              transparent: true,
-              opacity: 0.26,
-            }),
-          );
-          ring.position.copy(pos);
-          ring.rotation.set(Math.PI / 2.7, 0.4, 0);
-          this.scene.add(ring);
+    const haloGeo = new THREE.SphereGeometry(1, 12, 10);
+    const haloMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      toneMapped: false,
+      blending: THREE.AdditiveBlending,
+      vertexShader: `
+        varying vec3 glowColor;
+        varying vec3 glowNormal;
+        varying vec3 viewDirection;
+        void main() {
+          vec4 viewPosition = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+          glowNormal = normalize(normalMatrix * mat3(instanceMatrix) * normal);
+          viewDirection = -viewPosition.xyz;
+          glowColor = instanceColor;
+          gl_Position = projectionMatrix * viewPosition;
         }
+      `,
+      fragmentShader: `
+        varying vec3 glowColor;
+        varying vec3 glowNormal;
+        varying vec3 viewDirection;
+        void main() {
+          float softness = pow(max(dot(normalize(glowNormal), normalize(viewDirection)), 0.0), 3.0);
+          gl_FragColor = vec4(glowColor, softness * 0.2);
+        }
+      `,
+    });
+    this.haloInstanced = new THREE.InstancedMesh(haloGeo, haloMat, count);
+    this.haloInstanced.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
 
-        this.wireBeacons.push({
-          id: node.id,
-          cage,
-          cageMat,
-          ring,
-          speed: node.type === "repository" ? 0.25 : 0.35 + Math.random() * 0.15,
-        });
-      }
+    this.dummyObj = new THREE.Object3D();
+    this.tmpColor = new THREE.Color();
+
+    this.starMeta = this.nodes.map((node, i) => {
+      const p = this.positions.get(node.id);
+      const size =
+        node.type === "repository"
+          ? 0.072
+          : node.type === "module"
+            ? 0.055
+            : node.type === "entry"
+              ? 0.048
+              : 0.024;
+      const delay = this.delays.get(node.id) ?? 0;
+      const motion = motionFor(node.id);
+
+      this.dummyObj.position.set(p[0], p[1], p[2]);
+      this.dummyObj.scale.setScalar(size * 3);
+      this.dummyObj.updateMatrix();
+      this.coreInstanced.setMatrixAt(i, this.dummyObj.matrix);
+      this.haloInstanced.setMatrixAt(i, this.dummyObj.matrix);
+      this.tmpColor.setScalar(0.8);
+      this.coreInstanced.setColorAt(i, this.tmpColor);
+      this.haloInstanced.setColorAt(i, this.tmpColor);
 
       return {
         node,
-        pos,
-        baseSize,
-        starCol,
-        core,
-        coreMat,
-        halo,
-        haloMat,
-        currentAlpha: 1,
+        pos: p,
+        size,
+        delay,
+        isRoot: !node.parentId,
+        motion,
       };
     });
 
-    // Synaptic edges
-    this.edgeSegments = this.graph.edges
-      .map(([aId, bId, kind]) => {
-        const a = this.positions.get(aId);
-        const b = this.positions.get(bId);
-        if (!a || !b) return null;
-        return {
-          aId,
-          bId,
-          a,
-          b,
-          kind,
-          brightness: kind === "imports" ? 0.24 : 0.11,
-        };
-      })
-      .filter(Boolean);
+    this.coreInstanced.computeBoundingSphere();
+    this.haloInstanced.computeBoundingSphere();
+    this.scene.add(this.coreInstanced, this.haloInstanced);
+  }
 
-    const linePos = new Float32Array(this.edgeSegments.length * 6);
-    const lineCol = new Float32Array(this.edgeSegments.length * 6);
-    this.edgeSegments.forEach((seg, i) => {
-      linePos[i * 6] = seg.a.x;
-      linePos[i * 6 + 1] = seg.a.y;
-      linePos[i * 6 + 2] = seg.a.z;
-      linePos[i * 6 + 3] = seg.b.x;
-      linePos[i * 6 + 4] = seg.b.y;
-      linePos[i * 6 + 5] = seg.b.z;
-    });
+  buildEdges() {
+    this.edgeSegments = [...this.edges]
+      .sort((a, b) => a.id.localeCompare(b.id))
+      .flatMap((edge) => {
+        const sched = edgeSchedule(edge, this.delays);
+        const a = this.positions.get(sched.from);
+        const b = this.positions.get(sched.to);
+        if (!a || !b) return [];
+        return [
+          {
+            source: edge.source,
+            target: edge.target,
+            kind: edge.kind,
+            a,
+            b,
+            ...sched,
+            length: Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]),
+          },
+        ];
+      });
+
+    const n = this.edgeSegments.length;
     this.edgeGeo = new THREE.BufferGeometry();
-    this.edgeGeo.setAttribute("position", new THREE.BufferAttribute(linePos, 3));
-    this.edgeGeo.setAttribute("color", new THREE.BufferAttribute(lineCol, 3));
-    this.scene.add(
-      new THREE.LineSegments(
-        this.edgeGeo,
-        new THREE.LineBasicMaterial({
-          vertexColors: true,
-          transparent: true,
-          opacity: 0.88,
-          depthWrite: false,
-        }),
-      ),
-    );
+    this.edgeGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 6), 3).setUsage(THREE.DynamicDrawUsage));
+    this.edgeGeo.setAttribute("color", new THREE.BufferAttribute(new Float32Array(n * 6), 3).setUsage(THREE.DynamicDrawUsage));
 
-    // RepoMentor-style traveling trail + pulse sparks along edges
-    this.pulseCount = 8;
-    this.pulses = Array.from({ length: this.pulseCount }, (_, idx) => ({
-      edgeIndex: (idx * 3) % Math.max(1, this.edgeSegments.length),
-      progress: idx / this.pulseCount,
-      speed: 0.28 + (idx % 3) * 0.08,
-      reverse: idx % 2 === 1,
-    }));
-
-    const trailPos = new Float32Array(this.pulseCount * 6);
-    const trailCol = new Float32Array(this.pulseCount * 6);
     this.trailGeo = new THREE.BufferGeometry();
-    this.trailGeo.setAttribute("position", new THREE.BufferAttribute(trailPos, 3));
-    this.trailGeo.setAttribute("color", new THREE.BufferAttribute(trailCol, 3));
-    this.scene.add(
-      new THREE.LineSegments(
-        this.trailGeo,
-        new THREE.LineBasicMaterial({
-          vertexColors: true,
-          transparent: true,
-          depthWrite: false,
-          blending: THREE.AdditiveBlending,
-        }),
-      ),
-    );
+    this.trailGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 6), 3).setUsage(THREE.DynamicDrawUsage));
+    this.trailGeo.setAttribute("color", new THREE.BufferAttribute(new Float32Array(n * 6), 3).setUsage(THREE.DynamicDrawUsage));
 
-    const pPos = new Float32Array(this.pulseCount * 3);
-    const pStr = new Float32Array(this.pulseCount);
     this.pulseGeo = new THREE.BufferGeometry();
-    this.pulseGeo.setAttribute("position", new THREE.BufferAttribute(pPos, 3));
-    this.pulseGeo.setAttribute("aStrength", new THREE.BufferAttribute(pStr, 1));
-    this.pulseUniforms = {
-      uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
-      uColor: { value: new THREE.Color("#e8e0ff") },
-    };
-    this.scene.add(
-      new THREE.Points(
-        this.pulseGeo,
-        new THREE.ShaderMaterial({
-          uniforms: this.pulseUniforms,
-          transparent: true,
-          depthWrite: false,
-          blending: THREE.AdditiveBlending,
-          vertexShader: PULSE_VERT,
-          fragmentShader: PULSE_FRAG,
-        }),
-      ),
-    );
+    this.pulseGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage));
+    this.pulseGeo.setAttribute("strength", new THREE.BufferAttribute(new Float32Array(n), 1).setUsage(THREE.DynamicDrawUsage));
 
-    // Subtle deep background stars
-    const bgCount = 240;
-    const bgPos = new Float32Array(bgCount * 3);
-    for (let i = 0; i < bgCount; i++) {
-      const r = 9 + Math.random() * 16;
-      const th = Math.random() * Math.PI * 2;
-      const ph = Math.acos(2 * Math.random() - 1);
-      bgPos[i * 3] = r * Math.sin(ph) * Math.cos(th);
-      bgPos[i * 3 + 1] = r * Math.cos(ph);
-      bgPos[i * 3 + 2] = r * Math.sin(ph) * Math.sin(th);
-    }
-    const bgGeo = new THREE.BufferGeometry();
-    bgGeo.setAttribute("position", new THREE.BufferAttribute(bgPos, 3));
-    this.bgStars = new THREE.Points(
-      bgGeo,
-      new THREE.PointsMaterial({
-        color: 0xb49cff,
-        size: 0.04,
+    this.edgeLines = new THREE.LineSegments(
+      this.edgeGeo,
+      new THREE.LineBasicMaterial({
+        vertexColors: true,
         transparent: true,
-        opacity: 0.25,
+        opacity: 0.7,
+        depthWrite: false,
       }),
     );
-    this.scene.add(this.bgStars);
+    this.edgeLines.frustumCulled = false;
+
+    this.trailLines = new THREE.LineSegments(
+      this.trailGeo,
+      new THREE.LineBasicMaterial({
+        vertexColors: true,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        toneMapped: false,
+      }),
+    );
+    this.trailLines.frustumCulled = false;
+
+    this.pulseUniforms = {
+      pixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
+    };
+    this.pulsePoints = new THREE.Points(
+      this.pulseGeo,
+      new THREE.ShaderMaterial({
+        uniforms: this.pulseUniforms,
+        transparent: true,
+        depthWrite: false,
+        toneMapped: false,
+        blending: THREE.AdditiveBlending,
+        vertexShader: `
+          attribute float strength;
+          uniform float pixelRatio;
+          varying float pulseStrength;
+          void main() {
+            pulseStrength = strength;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            gl_PointSize = 5.5 * pixelRatio;
+          }
+        `,
+        fragmentShader: `
+          varying float pulseStrength;
+          void main() {
+            float radius = length(gl_PointCoord - vec2(0.5)) * 2.0;
+            float glow = exp(-radius * radius * 6.0) * (1.0 - smoothstep(0.75, 1.0, radius));
+            gl_FragColor = vec4(vec3(0.92, 0.87, 1.0), glow * pulseStrength);
+          }
+        `,
+      }),
+    );
+    this.pulsePoints.frustumCulled = false;
+
+    this.scene.add(this.edgeLines, this.trailLines, this.pulsePoints);
   }
 
   initRenderer() {
     try {
       this.renderer = new THREE.WebGLRenderer({
         canvas: this.canvas,
-        antialias: true,
-        alpha: true,
-        powerPreference: "high-performance",
+        antialias: window.innerWidth >= 650,
+        alpha: false,
+        powerPreference: window.innerWidth < 650 ? "low-power" : "high-performance",
       });
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth < 650 ? 1.25 : 1.75));
       this.renderer.setSize(this.width, this.height, false);
-      this.renderer.setClearColor(0x000000, 0);
+      this.renderer.setClearColor(0x000000, 1);
       this.canvas.addEventListener("webglcontextlost", (e) => {
         e.preventDefault();
         this.switchFallback2D();
@@ -408,23 +488,26 @@ export class SummaryConstellationScene {
 
   buildLabels() {
     this.labelsContainer.replaceChildren();
-    this.graph.nodes
-      .filter((n) => ["repository", "module", "entry"].includes(n.type))
+    this.nodes
+      .filter((n) => ["module", "repository", "entry"].includes(n.type))
       .forEach((n) => {
-        const span = document.createElement("button");
-        span.type = "button";
-        span.className = `c-label c-label--${n.type}`;
-        span.textContent = n.label;
-        span.addEventListener("pointerenter", () => this.setHover(n.id));
-        span.addEventListener("pointerleave", () => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "star-label projected-label";
+        btn.id = `label-${n.id}`;
+        btn.textContent = n.label;
+        btn.style.clipPath = "inset(0 100% 0 0)";
+        btn.style.opacity = "0";
+        btn.addEventListener("pointerenter", () => this.setHover(n.id));
+        btn.addEventListener("pointerleave", () => {
           if (this.hoveredId === n.id) this.setHover(null);
         });
-        span.addEventListener("click", (e) => {
+        btn.addEventListener("click", (e) => {
           e.stopPropagation();
           this.selectNode(n.id);
         });
-        this.labelsContainer.append(span);
-        this.labelEls.set(n.id, span);
+        this.labelsContainer.append(btn);
+        this.labelEls.set(n.id, btn);
       });
   }
 
@@ -432,11 +515,18 @@ export class SummaryConstellationScene {
     const section = this.canvas.closest("section") || this.canvas;
     const observer = new IntersectionObserver(
       (entries) => {
-        this.inView = entries.some((entry) => entry.isIntersecting);
+        const visible = entries.some((entry) => entry.isIntersecting);
+        this.inView = visible;
+        if (visible && !this.formationStarted) {
+          this.formationStarted = true;
+        }
       },
-      { threshold: 0.01 },
+      { threshold: 0.08 },
     );
     observer.observe(section);
+
+    const resizeObs = new ResizeObserver(() => this.resize());
+    resizeObs.observe(this.canvas.parentElement || this.canvas);
 
     const onPointerDown = (e) => {
       if (e.button !== undefined && e.button !== 0) return;
@@ -444,6 +534,7 @@ export class SummaryConstellationScene {
       this.drag.lastX = e.clientX;
       this.drag.lastY = e.clientY;
       this.drag.distance = 0;
+      this.pausedHover = true;
       this.canvas.classList.add("is-grabbing");
     };
 
@@ -461,7 +552,8 @@ export class SummaryConstellationScene {
         this.drag.lastY = e.clientY;
         this.drag.distance += Math.hypot(dx, dy);
         this.camGoal.theta -= dx * 0.0052;
-        this.camGoal.phi = clamp(this.camGoal.phi - dy * 0.0046, 0.45, 2.68);
+        this.camGoal.phi = clamp(this.camGoal.phi - dy * 0.0046, 0.35, 2.75);
+        this.onInteract?.();
         return;
       }
 
@@ -487,15 +579,27 @@ export class SummaryConstellationScene {
       }
     };
 
+    const onPointerEnter = () => {
+      this.pausedHover = true;
+    };
+    const onPointerLeave = () => {
+      this.pausedHover = false;
+      if (!this.drag.active) this.setHover(null);
+    };
+
     this.canvas.addEventListener("pointerdown", onPointerDown);
+    this.canvas.addEventListener("pointerenter", onPointerEnter);
+    this.canvas.addEventListener("pointerleave", onPointerLeave);
     window.addEventListener("pointermove", onPointerMove);
     window.addEventListener("pointerup", onPointerUp);
     window.addEventListener("pointercancel", onPointerUp);
-    window.addEventListener("resize", () => this.resize());
 
     this._cleanup = () => {
       observer.disconnect();
+      resizeObs.disconnect();
       this.canvas.removeEventListener("pointerdown", onPointerDown);
+      this.canvas.removeEventListener("pointerenter", onPointerEnter);
+      this.canvas.removeEventListener("pointerleave", onPointerLeave);
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerup", onPointerUp);
       window.removeEventListener("pointercancel", onPointerUp);
@@ -503,23 +607,29 @@ export class SummaryConstellationScene {
   }
 
   pickNode(px, py) {
-    if (!this.useFallback2D) {
+    if (!this.useFallback2D && this.coreInstanced) {
       this.raycaster.setFromCamera(this.pointerNDC, this.camera);
-      const hits = this.raycaster.intersectObjects(this.nodeMeshes, false);
-      if (hits.length) return hits[0].object.userData.nodeId;
+      const hits = this.raycaster.intersectObject(this.coreInstanced, false);
+      if (hits.length && hits[0].instanceId !== undefined) {
+        const meta = this.starMeta[hits[0].instanceId];
+        if (meta && this.filteredNodesSet.has(meta.node.id)) {
+          return meta.node.id;
+        }
+      }
     }
     let best = null;
-    let bestDist = 28;
+    let bestDist = 26;
     const v = new THREE.Vector3();
-    for (const s of this.starData) {
-      v.copy(s.pos).project(this.camera);
+    for (const m of this.starMeta) {
+      if (!this.filteredNodesSet.has(m.node.id)) continue;
+      v.set(m.pos[0], m.pos[1], m.pos[2]).project(this.camera);
       if (v.z > 1) continue;
       const sx = (v.x * 0.5 + 0.5) * this.width;
       const sy = (-v.y * 0.5 + 0.5) * this.height;
       const d = Math.hypot(sx - px, sy - py);
       if (d < bestDist) {
         bestDist = d;
-        best = s.node.id;
+        best = m.node.id;
       }
     }
     return best;
@@ -548,23 +658,71 @@ export class SummaryConstellationScene {
 
   selectNode(nodeId) {
     this.selectedId = nodeId;
+    this.onInteract?.();
     if (!nodeId) {
-      this.resetCamera();
+      this.lookGoal.set(0, 0, 0);
       this.onSelectNode?.(null);
       return;
     }
-    const pos = this.positions.get(nodeId);
-    if (pos) {
-      this.lookGoal.copy(pos).multiplyScalar(0.45);
-      this.camGoal.radius = this.width < 680 ? 7.8 : 6.4;
+    const p = this.positions.get(nodeId);
+    if (p) {
+      // Exact RepoMentor focus target (0.3 interpolation keeps full neighborhood visible)
+      this.lookGoal.set(p[0] * 0.3, p[1] * 0.3, p[2] * 0.3);
+      if (this.camGoal.radius > (this.width < 650 ? 12 : 10)) {
+        this.camGoal.radius = this.width < 650 ? 11.5 : 9.4;
+      }
     }
     this.onSelectNode?.(nodeId);
+  }
+
+  setFilter({ mode = this.filterMode, query = this.filterQuery }) {
+    this.filterMode = mode;
+    this.filterQuery = query;
+    const q = query.trim().toLowerCase();
+
+    const visibleByMode = this.nodes.filter((n) => {
+      if (mode === "structure") return ["repository", "module"].includes(n.type);
+      if (mode === "builds") return ["repository", "module", "entry"].includes(n.type);
+      return true;
+    });
+    this.filteredNodesSet = new Set(visibleByMode.map((n) => n.id));
+    this.queryMatchSet = q
+      ? new Set(visibleByMode.filter((n) => `${n.label} ${n.path} ${n.technology || ""}`.toLowerCase().includes(q)).map((n) => n.id))
+      : null;
+
+    if (this.selectedId && !this.filteredNodesSet.has(this.selectedId)) {
+      this.selectNode(null);
+    }
+
+    return {
+      nodesCount: visibleByMode.length,
+      edgesCount: this.edges.filter((e) => this.filteredNodesSet.has(e.source) && this.filteredNodesSet.has(e.target)).length,
+    };
+  }
+
+  zoomIn() {
+    this.camGoal.radius = clamp(this.camGoal.radius - 1.8, 6.5, 24);
+    this.onInteract?.();
+  }
+
+  zoomOut() {
+    this.camGoal.radius = clamp(this.camGoal.radius + 1.8, 6.5, 24);
+    this.onInteract?.();
   }
 
   resetCamera() {
     this.selectedId = null;
     this.lookGoal.set(0, 0, 0);
-    this.camGoal.radius = this.getDefaultRadius();
+    this.camGoal.theta = 0.08;
+    this.camGoal.phi = 1.52;
+    this.camGoal.radius = this.getDefaultDistance();
+    this.onSelectNode?.(null);
+  }
+
+  replayFormation() {
+    this.formationStarted = true;
+    this.timeline = this.reducedMotion ? this.totalDuration : 0;
+    this.onInteract?.();
   }
 
   setAutoRotate(val) {
@@ -575,48 +733,59 @@ export class SummaryConstellationScene {
     const set = new Set();
     if (!nodeId) return set;
     set.add(nodeId);
-    this.edgeSegments.forEach((e) => {
-      if (e.aId === nodeId) set.add(e.bId);
-      if (e.bId === nodeId) set.add(e.aId);
+    this.edges.forEach((e) => {
+      if (e.source === nodeId) set.add(e.target);
+      if (e.target === nodeId) set.add(e.source);
     });
     return set;
   }
 
   resize() {
-    const parent = this.canvas.parentElement;
-    this.width = parent?.clientWidth || window.innerWidth;
-    this.height = parent?.clientHeight || 620;
+    const box = this.canvas.parentElement;
+    this.width = this.canvas.clientWidth || box?.clientWidth || window.innerWidth;
+    this.height = this.canvas.clientHeight || box?.clientHeight || 620;
     this.camera.aspect = this.width / Math.max(1, this.height);
     this.camera.updateProjectionMatrix();
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, this.width < 650 ? 1.25 : 1.75);
     if (this.useFallback2D) {
       this.canvas.width = Math.round(this.width * dpr);
       this.canvas.height = Math.round(this.height * dpr);
-      this.canvas.style.width = `${this.width}px`;
-      this.canvas.style.height = `${this.height}px`;
     } else if (this.renderer) {
       this.renderer.setPixelRatio(dpr);
       this.renderer.setSize(this.width, this.height, false);
     }
-    if (this.pulseUniforms) this.pulseUniforms.uPixelRatio.value = dpr;
+    if (this.pulseUniforms) this.pulseUniforms.pixelRatio.value = dpr;
     if (!this.selectedId) {
-      this.camGoal.radius = this.getDefaultRadius();
+      this.camGoal.radius = this.getDefaultDistance();
     }
   }
 
-  updateFrame(dt, elapsed) {
-    if (!this.reducedMotion && this.autoRotate && !this.drag.active && !this.hoveredId && !this.selectedId) {
-      this.camGoal.theta += dt * 0.04;
+  updateFrame(dt) {
+    if (this.formationStarted) {
+      this.timeline = this.reducedMotion
+        ? this.totalDuration
+        : Math.min(this.totalDuration + 10000, this.timeline + Math.min(dt, 0.05) * TIMING.playbackRate);
     }
 
-    const r = this.reducedMotion ? 20 : this.drag.active ? 16 : 5.2;
+    if (
+      !this.reducedMotion &&
+      this.timeline >= this.totalDuration &&
+      this.autoRotate &&
+      !this.pausedHover &&
+      !this.drag.active &&
+      !this.selectedId
+    ) {
+      this.camGoal.theta += dt * 0.025;
+    }
+
+    const r = this.reducedMotion ? 24 : this.drag.active ? 16 : 4.2;
     this.camSpherical.theta = damp(this.camSpherical.theta, this.camGoal.theta, r, dt);
     this.camSpherical.phi = damp(this.camSpherical.phi, this.camGoal.phi, r, dt);
     this.camSpherical.radius = damp(this.camSpherical.radius, this.camGoal.radius, r, dt);
-    this.lookTarget.x = damp(this.lookTarget.x, this.lookGoal.x, 5.2, dt);
-    this.lookTarget.y = damp(this.lookTarget.y, this.lookGoal.y, 5.2, dt);
-    this.lookTarget.z = damp(this.lookTarget.z, this.lookGoal.z, 5.2, dt);
+    this.lookTarget.x = damp(this.lookTarget.x, this.lookGoal.x, 4.2, dt);
+    this.lookTarget.y = damp(this.lookTarget.y, this.lookGoal.y, 4.2, dt);
+    this.lookTarget.z = damp(this.lookTarget.z, this.lookGoal.z, 4.2, dt);
 
     const sinP = Math.sin(this.camSpherical.phi);
     this.camera.position.set(
@@ -627,120 +796,181 @@ export class SummaryConstellationScene {
     this.camera.lookAt(this.lookTarget);
     this.camera.updateMatrixWorld();
 
-    const focus = this.hoveredId || this.selectedId;
+    const focus = this.hoveredId ?? this.selectedId;
     const connected = this.getConnectedSet(focus);
 
-    // Stars + halos
-    this.starData.forEach((s) => {
-      const isFocus = focus === s.node.id;
-      const isRel = !focus || connected.has(s.node.id);
-      const goalAlpha = isFocus ? 1.0 : isRel ? 0.88 : 0.14;
-      s.currentAlpha = damp(s.currentAlpha, goalAlpha, 8.0, dt);
+    // Update instanced stars & halos
+    this.starMeta.forEach((m, i) => {
+      const visible = this.filteredNodesSet.has(m.node.id);
+      const dimmedByFocus = focus && !connected.has(m.node.id);
+      const dimmedByQuery = this.queryMatchSet && !this.queryMatchSet.has(m.node.id);
+      const isFocused = focus === m.node.id;
+      const emphasis = isFocused ? 1.5 : 1.0;
+      const brightness = !visible
+        ? 0.0
+        : dimmedByFocus || dimmedByQuery
+          ? 0.11
+          : isFocused
+            ? 1.0
+            : m.node.type === "module"
+              ? 0.88
+              : 0.69;
 
-      const scaleBoost = isFocus ? 1.48 : 1.0;
-      s.core.scale.setScalar(s.baseSize * scaleBoost);
-      s.halo.scale.setScalar(s.baseSize * scaleBoost * 2.9);
-      s.coreMat.opacity = s.currentAlpha;
-      s.haloMat.uniforms.uStrength.value = (isFocus ? 0.45 : isRel ? 0.25 : 0.05) * s.currentAlpha;
-    });
+      const anim = starMotion(this.timeline, m.delay, m.isRoot, m.motion);
+      this.dummyObj.position.set(m.pos[0], m.pos[1], m.pos[2]);
 
-    // Kerago wireframe beacons
-    this.wireBeacons.forEach((b) => {
-      if (!this.reducedMotion) {
-        b.cage.rotation.y += dt * b.speed;
-        b.cage.rotation.x += dt * b.speed * 0.45;
-        if (b.ring) b.ring.rotation.z += dt * b.speed * 0.6;
+      const cScale = visible ? m.size * emphasis * anim.coreScale : 0.0001;
+      this.dummyObj.scale.setScalar(cScale);
+      this.dummyObj.updateMatrix();
+      this.coreInstanced.setMatrixAt(i, this.dummyObj.matrix);
+
+      // Subtle silver-lavender tint on focused/module stars, pure crisp white otherwise
+      const coreLevel = brightness * anim.light;
+      if (isFocused) {
+        this.tmpColor.setRGB(coreLevel * 0.92, coreLevel * 0.86, coreLevel * 1.0);
+      } else {
+        this.tmpColor.setScalar(coreLevel);
       }
-      const isRel = !focus || connected.has(b.id);
-      b.cageMat.opacity = damp(b.cageMat.opacity, focus === b.id ? 0.65 : isRel ? 0.3 : 0.06, 8, dt);
-    });
+      this.coreInstanced.setColorAt(i, this.tmpColor);
 
-    // Edges
-    const colAttr = this.edgeGeo.getAttribute("color");
-    this.edgeSegments.forEach((seg, i) => {
-      const isRel = focus && (seg.aId === focus || seg.bId === focus);
-      const goal = isRel ? 0.8 : focus ? 0.04 : seg.kind === "imports" ? 0.28 : 0.12;
-      seg.brightness = damp(seg.brightness, goal, 7.5, dt);
-      const rCol = 0.72 * seg.brightness;
-      const gCol = 0.63 * seg.brightness;
-      const bCol = 1.0 * seg.brightness;
-      colAttr.setXYZ(i * 2, rCol, gCol, bCol);
-      colAttr.setXYZ(i * 2 + 1, rCol, gCol, bCol);
+      const hScale = visible ? m.size * emphasis * anim.haloScale : 0.0001;
+      this.dummyObj.scale.setScalar(hScale);
+      this.dummyObj.updateMatrix();
+      this.haloInstanced.setMatrixAt(i, this.dummyObj.matrix);
+      const haloLevel = brightness * anim.haloLight;
+      this.tmpColor.setRGB(haloLevel * 0.84, haloLevel * 0.77, haloLevel * 1.0);
+      this.haloInstanced.setColorAt(i, this.tmpColor);
     });
-    colAttr.needsUpdate = true;
+    this.coreInstanced.instanceMatrix.needsUpdate = true;
+    this.coreInstanced.instanceColor.needsUpdate = true;
+    this.haloInstanced.instanceMatrix.needsUpdate = true;
+    this.haloInstanced.instanceColor.needsUpdate = true;
 
-    // Traveling trail pulses
+    // Update edges, light trails & pulse sparks
+    const ePos = this.edgeGeo.getAttribute("position");
+    const eCol = this.edgeGeo.getAttribute("color");
     const tPos = this.trailGeo.getAttribute("position");
     const tCol = this.trailGeo.getAttribute("color");
     const pPos = this.pulseGeo.getAttribute("position");
-    const pStr = this.pulseGeo.getAttribute("aStrength");
-    this.pulses.forEach((p, i) => {
-      if (!this.reducedMotion) {
-        p.progress += dt * p.speed;
-        if (p.progress > 1) {
-          p.progress = 0;
-          p.edgeIndex = (p.edgeIndex + 1 + Math.floor(Math.random() * 5)) % Math.max(1, this.edgeSegments.length);
-          p.reverse = Math.random() > 0.5;
-        }
-      }
-      const seg = this.edgeSegments[p.edgeIndex];
+    const pStr = this.pulseGeo.getAttribute("strength");
+
+    tCol.array.fill(0);
+    pStr.array.fill(0);
+
+    const writePulse = (segIdx, progress, light, reverse = false) => {
+      const seg = this.edgeSegments[segIdx];
       if (!seg) return;
-      const from = p.reverse ? seg.b : seg.a;
-      const to = p.reverse ? seg.a : seg.b;
-      const head = clamp(p.progress, 0, 1);
-      const tail = Math.max(0, head - 0.12);
-      const hx = from.x + (to.x - from.x) * head;
-      const hy = from.y + (to.y - from.y) * head;
-      const hz = from.z + (to.z - from.z) * head;
-      tPos.setXYZ(i * 2, from.x + (to.x - from.x) * tail, from.y + (to.y - from.y) * tail, from.z + (to.z - from.z) * tail);
-      tPos.setXYZ(i * 2 + 1, hx, hy, hz);
-      const fade = Math.sin(head * Math.PI);
-      tCol.setXYZ(i * 2, 0, 0, 0);
-      tCol.setXYZ(i * 2 + 1, 0.72 * fade, 0.62 * fade, 0.98 * fade);
-      pPos.setXYZ(i, hx, hy, hz);
-      pStr.setX(i, fade * 0.9);
+      if (!this.filteredNodesSet.has(seg.source) || !this.filteredNodesSet.has(seg.target)) return;
+      const from = reverse ? seg.b : seg.a;
+      const to = reverse ? seg.a : seg.b;
+      const bright = focus ? (seg.source === focus || seg.target === focus ? 0.64 : 0.035) : seg.kind === "imports" ? 0.22 : 0.1;
+
+      const hx = from[0] + (to[0] - from[0]) * progress;
+      const hy = from[1] + (to[1] - from[1]) * progress;
+      const hz = from[2] + (to[2] - from[2]) * progress;
+      const tailProg = Math.max(0, progress - Math.min(0.065, seg.tail / Math.max(seg.length, 0.001)));
+
+      tPos.setXYZ(
+        segIdx * 2,
+        from[0] + (to[0] - from[0]) * tailProg,
+        from[1] + (to[1] - from[1]) * tailProg,
+        from[2] + (to[2] - from[2]) * tailProg,
+      );
+      tPos.setXYZ(segIdx * 2 + 1, hx, hy, hz);
+      tCol.setXYZ(segIdx * 2, 0, 0, 0);
+      const q = light * seg.strength * Math.min(0.7, bright * 4);
+      tCol.setXYZ(segIdx * 2 + 1, q * 0.88, q * 0.8, q);
+      pPos.setXYZ(segIdx, hx, hy, hz);
+      pStr.setX(segIdx, light * seg.strength * (focus && bright < 0.1 ? 0.15 : 0.85));
+    };
+
+    this.edgeSegments.forEach((seg, idx) => {
+      const vis = this.filteredNodesSet.has(seg.source) && this.filteredNodesSet.has(seg.target);
+      const bright = !vis
+        ? 0
+        : focus
+          ? seg.source === focus || seg.target === focus
+            ? 0.64
+            : 0.035
+          : seg.kind === "imports"
+            ? 0.22
+            : 0.1;
+
+      const st = edgeProgress(this.timeline, seg.start, seg.duration);
+      ePos.setXYZ(idx * 2, seg.a[0], seg.a[1], seg.a[2]);
+      ePos.setXYZ(
+        idx * 2 + 1,
+        seg.a[0] + (seg.b[0] - seg.a[0]) * st.progress,
+        seg.a[1] + (seg.b[1] - seg.a[1]) * st.progress,
+        seg.a[2] + (seg.b[2] - seg.a[2]) * st.progress,
+      );
+      const c = bright * Math.min(1, st.progress * 8);
+      eCol.setXYZ(idx * 2, c, c, c);
+      eCol.setXYZ(idx * 2 + 1, c, c, c);
+
+      if (st.light > 0) writePulse(idx, st.progress, st.light, false);
     });
+
+    if (!this.reducedMotion && this.timeline >= this.totalDuration) {
+      for (const pulse of ambientPulses(this.timeline - this.totalDuration - 0.6, this.edgeSegments.length)) {
+        writePulse(pulse.index, pulse.progress, pulse.light, pulse.reverse);
+      }
+    }
+
+    ePos.needsUpdate = true;
+    eCol.needsUpdate = true;
     tPos.needsUpdate = true;
     tCol.needsUpdate = true;
     pPos.needsUpdate = true;
     pStr.needsUpdate = true;
 
-    // Projected 2D labels + collision avoidance
+    // Projected RepoMentor star labels + collision culling + typewriter reveal
     const placed = [];
     const vec = new THREE.Vector3();
-    this.starData.forEach((s) => {
-      const el = this.labelEls.get(s.node.id);
-      if (!el) return;
-      vec.copy(s.pos).project(this.camera);
+    for (const m of this.starMeta) {
+      const el = this.labelEls.get(m.node.id);
+      if (!el) continue;
+      if (!this.filteredNodesSet.has(m.node.id)) {
+        el.style.visibility = "hidden";
+        el.style.opacity = "0";
+        continue;
+      }
+
+      vec.set(m.pos[0], m.pos[1], m.pos[2]).project(this.camera);
       const sx = (vec.x * 0.5 + 0.5) * this.width;
       const sy = (-vec.y * 0.5 + 0.5) * this.height;
-      const w = s.node.label.length * 6.5 + 12;
-      const overlaps = placed.some((o) => Math.abs(sx - o.x) < (w + o.w) * 0.5 + 8 && Math.abs(sy - o.y) < 22);
-      const offscreen = vec.z > 1 || sx < 24 || sx > this.width - 24 || sy < 24 || sy > this.height - 24;
+      const estW = m.node.label.length * 6;
+      const collides = placed.some((b) => Math.abs(sx - b.x) < (estW + b.w) / 2 + 6 && Math.abs(sy - b.y) < 20);
+      const clipped = vec.z > 1 || sx < 24 || sx > this.width - 24 || sy < 24 || sy > this.height - 28;
 
-      if (offscreen || overlaps) {
-        el.style.opacity = "0";
-        el.style.pointerEvents = "none";
-      } else {
-        placed.push({ x: sx, y: sy, w });
-        el.style.transform = `translate3d(${sx.toFixed(1)}px, ${(sy + 14).toFixed(1)}px, 0) translate(-50%, 0)`;
-        el.style.opacity = String(clamp(s.currentAlpha, 0.16, 0.95));
-        el.style.pointerEvents = "auto";
-      }
-    });
+      el.style.transform = `translate(-50%, 18px) translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px)`;
+      el.style.visibility = clipped || collides ? "hidden" : "visible";
+      if (!(clipped || collides)) placed.push({ x: sx, y: sy, w: estW });
+
+      const isRoot = !m.node.parentId;
+      const ratio = isRoot ? 1 : m.motion.bloom / TIMING.childBloom;
+      const since = this.timeline - m.delay - (isRoot ? TIMING.labelStart : TIMING.childLabelStart * ratio);
+      const typeT = clamp(since / (isRoot ? TIMING.labelTyping : TIMING.childLabelTyping * ratio), 0, 1);
+      const chars = Array.from(m.node.label).length;
+      const clip = `inset(0 ${(1 - Math.floor(typeT * chars) / chars) * 100}% 0 0)`;
+      if (el.style.clipPath !== clip) el.style.clipPath = clip;
+
+      const alpha = smoothstep01(since, 0, 0.3);
+      const dimmed =
+        (this.selectedId && this.selectedId !== m.node.id) ||
+        (this.queryMatchSet && !this.queryMatchSet.has(m.node.id));
+      el.style.opacity = String(alpha * (dimmed ? 0.28 : 1));
+      el.classList.toggle("is-active", this.selectedId === m.node.id || this.hoveredId === m.node.id);
+    }
 
     if (this.tooltipEl && !this.tooltipEl.hidden && this.hoveredId) {
       const hp = this.positions.get(this.hoveredId);
       if (hp) {
-        vec.copy(hp).project(this.camera);
+        vec.set(hp[0], hp[1], hp[2]).project(this.camera);
         const tx = clamp((vec.x * 0.5 + 0.5) * this.width, 90, this.width - 90);
-        const ty = clamp((-vec.y * 0.5 + 0.5) * this.height - 18, 48, this.height - 40);
-        this.tooltipEl.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) translate(-50%, -100%)`;
+        const ty = clamp((-vec.y * 0.5 + 0.5) * this.height - 22, 48, this.height - 40);
+        this.tooltipEl.style.transform = `translate(-50%, -100%) translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px)`;
       }
-    }
-
-    if (this.bgStars && !this.reducedMotion) {
-      this.bgStars.rotation.y = elapsed * 0.01;
     }
   }
 
@@ -749,41 +979,41 @@ export class SummaryConstellationScene {
     if (!ctx) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, this.width, this.height);
+    ctx.fillStyle = "#000000";
+    ctx.fillRect(0, 0, this.width, this.height);
 
     const v = new THREE.Vector3();
-    const project = (pt) => {
-      v.copy(pt).project(this.camera);
-      return {
-        x: (v.x * 0.5 + 0.5) * this.width,
-        y: (-v.y * 0.5 + 0.5) * this.height,
-        z: v.z,
-      };
+    const proj = (arr) => {
+      v.set(arr[0], arr[1], arr[2]).project(this.camera);
+      return { x: (v.x * 0.5 + 0.5) * this.width, y: (-v.y * 0.5 + 0.5) * this.height, z: v.z };
     };
 
+    const focus = this.hoveredId ?? this.selectedId;
+    const connected = this.getConnectedSet(focus);
+
     this.edgeSegments.forEach((seg) => {
-      const a = project(seg.a);
-      const b = project(seg.b);
+      if (!this.filteredNodesSet.has(seg.source) || !this.filteredNodesSet.has(seg.target)) return;
+      const a = proj(seg.a);
+      const b = proj(seg.b);
       if (a.z > 1 || b.z > 1) return;
-      ctx.strokeStyle = `rgba(180, 156, 255, ${clamp(seg.brightness * 1.3, 0.06, 0.85)})`;
-      ctx.lineWidth = seg.brightness > 0.35 ? 1.2 : 0.7;
+      const rel = focus && (seg.source === focus || seg.target === focus);
+      ctx.strokeStyle = `rgba(235, 228, 255, ${rel ? 0.65 : focus ? 0.05 : seg.kind === "imports" ? 0.25 : 0.12})`;
+      ctx.lineWidth = rel ? 1.15 : 0.7;
       ctx.beginPath();
       ctx.moveTo(a.x, a.y);
       ctx.lineTo(b.x, b.y);
       ctx.stroke();
     });
 
-    this.starData.forEach((s) => {
-      const p = project(s.pos);
+    this.starMeta.forEach((m) => {
+      if (!this.filteredNodesSet.has(m.node.id)) return;
+      const p = proj(m.pos);
       if (p.z > 1) return;
-      const r = s.node.type === "repository" ? 6 : s.node.type === "module" ? 4.2 : 2.6;
-      const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 3.5);
-      grad.addColorStop(0, "rgba(220, 209, 255, 0.95)");
-      grad.addColorStop(0.45, "rgba(180, 156, 255, 0.3)");
-      grad.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = grad;
+      const dim = focus && !connected.has(m.node.id);
+      const r = m.node.type === "repository" ? 4.5 : m.node.type === "module" ? 3.2 : 2.1;
+      ctx.fillStyle = `rgba(244, 240, 255, ${dim ? 0.16 : 0.9})`;
       ctx.beginPath();
-      ctx.arc(p.x, p.y, r * 3.5, 0, Math.PI * 2);
+      ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
       ctx.fill();
     });
   }
@@ -794,8 +1024,7 @@ export class SummaryConstellationScene {
     if (document.hidden || !this.inView) return;
 
     const dt = Math.min(0.05, this.clock.getDelta() || 0.016);
-    const elapsed = this.clock.elapsedTime;
-    this.updateFrame(dt, elapsed);
+    this.updateFrame(dt);
 
     if (this.useFallback2D) {
       this.renderFallback2D();
