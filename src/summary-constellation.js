@@ -893,8 +893,8 @@ export class SummaryConstellationScene {
             ? 0.64
             : 0.035
           : seg.kind === "imports"
-            ? 0.22
-            : 0.1;
+            ? 0.24
+            : 0.16;
 
       const st = edgeProgress(this.timeline, seg.start, seg.duration);
       ePos.setXYZ(idx * 2, seg.a[0], seg.a[1], seg.a[2]);
