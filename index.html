@@ -246,24 +246,28 @@
     </div>
   </footer>
 
-  <!-- Click-to-Reveal Project Inspection Dialog -->
-  <dialog id="project-modal" class="project-modal" aria-labelledby="pm-title"></dialog>
+  <!-- Click-to-Reveal Project Inspection Dialog (non-Top-Layer so custom cursor stays visible) -->
+  <div id="project-modal-backdrop" class="modal-backdrop" hidden>
+    <div id="project-modal" class="project-modal" role="dialog" aria-modal="true" aria-labelledby="pm-title" tabindex="-1"></div>
+  </div>
 
   <!-- Quick Jump Command Palette -->
-  <dialog id="route-launcher" class="launcher-dialog" aria-labelledby="launcher-label">
-    <div class="launcher-head">
-      <span class="launcher-prompt" aria-hidden="true">/</span>
-      <label id="launcher-label" class="sr-only" for="launcher-input">Jump to a project, section, or route</label>
-      <input id="launcher-input" class="launcher-input" type="text" autocomplete="off" spellcheck="false" placeholder="jump to devora, cricket, campus, farecheck, map, about…">
-      <button id="launcher-close" class="launcher-close" type="button">esc</button>
+  <div id="route-launcher-backdrop" class="modal-backdrop" hidden>
+    <div id="route-launcher" class="launcher-dialog" role="dialog" aria-modal="true" aria-labelledby="launcher-label" tabindex="-1">
+      <div class="launcher-head">
+        <span class="launcher-prompt" aria-hidden="true">/</span>
+        <label id="launcher-label" class="sr-only" for="launcher-input">Jump to a project, section, or route</label>
+        <input id="launcher-input" class="launcher-input" type="text" autocomplete="off" spellcheck="false" placeholder="jump to devora, cricket, campus, farecheck, map, about…">
+        <button id="launcher-close" class="launcher-close" type="button">esc</button>
+      </div>
+      <ul id="launcher-results" class="launcher-results" role="listbox" aria-label="Matching routes"></ul>
+      <p id="launcher-empty" class="launcher-empty" hidden>no matching routes found.</p>
+      <div class="launcher-foot">
+        <span>↑↓ select · enter open</span>
+        <span>esc close</span>
+      </div>
     </div>
-    <ul id="launcher-results" class="launcher-results" role="listbox" aria-label="Matching routes"></ul>
-    <p id="launcher-empty" class="launcher-empty" hidden>no matching routes found.</p>
-    <div class="launcher-foot">
-      <span>↑↓ select · enter open</span>
-      <span>esc close</span>
-    </div>
-  </dialog>
+  </div>
 
   <p id="live-status" class="sr-only" aria-live="polite"></p>
   <script type="module" src="./portfolio.js"></script>

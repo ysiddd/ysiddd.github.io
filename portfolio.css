@@ -157,11 +157,11 @@ main,
   transform: translateY(0);
 }
 
-/* Desktop Fine-Pointer Custom Dot Cursor (hides native arrow pointer) */
+/* Desktop Fine-Pointer Dual Custom Cursor (zero-lag core dot + smooth spring ring, hides native pointer everywhere) */
 .cursor-layer {
   position: fixed;
   inset: 0;
-  z-index: 100;
+  z-index: 9999;
   pointer-events: none;
   display: none;
 }
@@ -173,18 +173,56 @@ main,
   height: 100%;
 }
 
+.cursor-dot {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #f5f2ff;
+  box-shadow: 0 0 10px rgba(180, 156, 255, 0.78);
+  opacity: 0;
+  transform: translate3d(-100px, -100px, 0) translate(-50%, -50%);
+  will-change: transform, opacity;
+  transition:
+    opacity 0.14s ease,
+    width 0.18s var(--spring),
+    height 0.18s var(--spring),
+    background-color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.cursor-dot.is-visible {
+  opacity: 1;
+}
+
+.cursor-dot.is-magnetic {
+  width: 4.5px;
+  height: 4.5px;
+  background: var(--lavender-bright);
+  box-shadow: 0 0 14px rgba(212, 198, 255, 0.95);
+}
+
+.cursor-dot.is-pressed {
+  width: 8.5px;
+  height: 8.5px;
+  background: #ffffff;
+}
+
 .cursor-reticle {
   position: fixed;
   top: 0;
   left: 0;
-  width: 18px;
-  height: 18px;
-  border: 1.3px solid rgba(220, 209, 255, 0.78);
+  width: 24px;
+  height: 24px;
+  border: 1.25px solid rgba(206, 190, 255, 0.68);
   border-radius: 50%;
   opacity: 0;
   transform: translate3d(-100px, -100px, 0) translate(-50%, -50%);
+  will-change: transform, width, height, opacity;
   transition:
-    opacity 0.16s ease,
+    opacity 0.18s ease,
     width 0.28s var(--spring),
     height 0.28s var(--spring),
     border-color 0.18s ease,
@@ -195,47 +233,31 @@ main,
   opacity: 1;
 }
 
-.cursor-reticle::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 4.5px;
-  height: 4.5px;
-  border-radius: 50%;
-  background: var(--lavender-bright);
-  box-shadow: 0 0 8px rgba(180, 156, 255, 0.65);
-  transform: translate(-50%, -50%);
-  transition: transform 0.2s var(--spring), background-color 0.18s ease;
-}
-
 .cursor-reticle.is-magnetic {
-  width: 34px;
-  height: 34px;
+  width: 38px;
+  height: 38px;
   border-color: var(--lavender);
-  background: rgba(180, 156, 255, 0.11);
+  background: rgba(180, 156, 255, 0.1);
 }
 
 .cursor-reticle.is-grab {
-  width: 26px;
-  height: 26px;
-  border-color: rgba(180, 156, 255, 0.6);
+  width: 30px;
+  height: 30px;
+  border-color: rgba(180, 156, 255, 0.62);
   border-style: dashed;
 }
 
 .cursor-reticle.is-pressed {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   border-color: var(--lavender-bright);
-}
-
-.cursor-reticle.is-pressed::after {
-  transform: translate(-50%, -50%) scale(1.3);
 }
 
 @media (hover: hover) and (pointer: fine) {
   html.has-custom-cursor,
-  html.has-custom-cursor * {
+  html.has-custom-cursor *,
+  html.has-custom-cursor *::before,
+  html.has-custom-cursor *::after {
     cursor: none !important;
   }
 
@@ -1575,6 +1597,31 @@ body.is-scrolled .scroll-cue {
   color: var(--lavender);
 }
 
+/* Shared Fixed Modal Backdrop (sits cleanly under #cursor-layer z-index: 9999) */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: clamp(0.75rem, 2.5vw, 1.5rem);
+  background: rgba(3, 2, 7, 0.8);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.24s var(--ease-out);
+}
+
+.modal-backdrop[hidden] {
+  display: none;
+}
+
+.modal-backdrop.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
 /* Project Inspection Modal */
 .project-modal {
   width: min(660px, calc(100vw - 1.5rem));
@@ -1582,21 +1629,33 @@ body.is-scrolled .scroll-cue {
   padding: 0;
   border: 1px solid var(--line-strong);
   border-radius: 18px;
-  background: #08070e;
+  background:
+    radial-gradient(
+      340px circle at var(--gx, 50%) var(--gy, 0%),
+      rgba(180, 156, 255, 0.08),
+      transparent 72%
+    ),
+    #08070e;
   color: var(--ink);
   box-shadow: 0 32px 100px rgba(0, 0, 0, 0.85);
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  opacity: 0;
+  transform: translateY(14px) scale(0.97);
+  transition:
+    opacity 0.24s var(--ease-out),
+    transform 0.34s var(--spring),
+    border-color 0.22s ease;
 }
 
-.project-modal:not([open]) {
-  display: none;
+.modal-backdrop.is-open .project-modal {
+  opacity: 1;
+  transform: translateY(0) scale(1);
 }
 
-.project-modal::backdrop {
-  background: rgba(0, 0, 0, 0.8);
-  backdrop-filter: blur(8px);
+.project-modal:focus {
+  outline: none;
 }
 
 .pm-head {
@@ -1861,14 +1920,29 @@ body.is-scrolled .scroll-cue {
   padding: 0;
   border: 1px solid var(--line-strong);
   border-radius: 16px;
-  background: #08070d;
+  background:
+    radial-gradient(
+      300px circle at var(--gx, 50%) var(--gy, 0%),
+      rgba(180, 156, 255, 0.08),
+      transparent 70%
+    ),
+    #08070d;
   color: var(--ink);
   box-shadow: 0 30px 90px rgba(0, 0, 0, 0.86);
+  opacity: 0;
+  transform: translateY(12px) scale(0.975);
+  transition:
+    opacity 0.22s var(--ease-out),
+    transform 0.3s var(--spring);
 }
 
-.launcher-dialog::backdrop {
-  background: rgba(0, 0, 0, 0.78);
-  backdrop-filter: blur(6px);
+.modal-backdrop.is-open .launcher-dialog {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.launcher-dialog:focus {
+  outline: none;
 }
 
 .launcher-head {

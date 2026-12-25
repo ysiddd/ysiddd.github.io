@@ -116,7 +116,7 @@ const heroCanvas = document.getElementById("hero-canvas");
 const heroMorphBtn = document.getElementById("hero-morph");
 const heroMorphLabel = document.getElementById("hero-morph-label");
 
-const MORPH_SHORT_NAMES = ["wave", "shell", "lattice"];
+const MORPH_SHORT_NAMES = ["wave", "shell", "helix", "saddle", "ripple", "vortex", "lattice"];
 
 const heroScene = heroCanvas
   ? new HeroScene({
@@ -223,8 +223,23 @@ inspectBtn?.addEventListener("click", () => {
 });
 syncMonolithTabs(0);
 
-// 3. Project Click-to-Reveal Modal
+// 3. Project Click-to-Reveal Modal (non-Top-Layer fixed overlay so custom cursor renders on top)
+const projectModalBackdrop = document.getElementById("project-modal-backdrop");
 const projectModal = document.getElementById("project-modal");
+const launcherBackdrop = document.getElementById("route-launcher-backdrop");
+let projectModalCloseTimer = 0;
+let launcherCloseTimer = 0;
+let lastProjectTriggerEl = null;
+let lastLauncherTriggerEl = null;
+
+function isBackdropOpen(backdropEl) {
+  return Boolean(backdropEl && !backdropEl.hidden && backdropEl.classList.contains("is-open"));
+}
+
+function syncBodyModalLock() {
+  const locked = isBackdropOpen(projectModalBackdrop) || isBackdropOpen(launcherBackdrop);
+  document.body.style.overflow = locked ? "hidden" : "";
+}
 
 function buildModalPreview(project) {
   const demos = project.demos || [];
@@ -323,9 +338,28 @@ function buildModalPreview(project) {
   return stage;
 }
 
+function closeProjectModal() {
+  if (!projectModalBackdrop || !isBackdropOpen(projectModalBackdrop)) return;
+  window.clearTimeout(projectModalCloseTimer);
+  projectModalBackdrop.classList.remove("is-open");
+  syncBodyModalLock();
+  const finish = () => {
+    if (!projectModalBackdrop.classList.contains("is-open")) {
+      projectModalBackdrop.hidden = true;
+      lastProjectTriggerEl?.focus?.();
+      lastProjectTriggerEl = null;
+    }
+  };
+  if (reducedMotion) finish();
+  else projectModalCloseTimer = window.setTimeout(finish, 220);
+}
+
 function openProjectModal(projectId) {
   const project = projectMap.get(projectId);
-  if (!project || !projectModal) return;
+  if (!project || !projectModal || !projectModalBackdrop) return;
+
+  lastProjectTriggerEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  window.clearTimeout(projectModalCloseTimer);
 
   const idx = PROJECTS.findIndex((p) => p.id === projectId);
   if (idx >= 0) monolithScene?.setIndex(idx);
@@ -337,7 +371,7 @@ function openProjectModal(projectId) {
   head.append(el("span", "pm-meta", `// ${project.index} · ${project.codeTag} · ${project.status}`));
   const closeBtn = el("button", "launcher-close", "esc");
   closeBtn.type = "button";
-  closeBtn.addEventListener("click", () => projectModal.close());
+  closeBtn.addEventListener("click", closeProjectModal);
   head.append(closeBtn);
 
   const body = el("div", "pm-body");
@@ -431,12 +465,15 @@ function openProjectModal(projectId) {
   foot.append(copyBtn);
 
   projectModal.append(head, body, foot);
-  if (typeof projectModal.showModal === "function") projectModal.showModal();
-  else projectModal.setAttribute("open", "");
+  projectModalBackdrop.hidden = false;
+  void projectModalBackdrop.offsetWidth;
+  projectModalBackdrop.classList.add("is-open");
+  syncBodyModalLock();
+  projectModal.focus({ preventScroll: true });
 }
 
-projectModal?.addEventListener("click", (e) => {
-  if (e.target === projectModal) projectModal.close();
+projectModalBackdrop?.addEventListener("click", (e) => {
+  if (e.target === projectModalBackdrop) closeProjectModal();
 });
 
 // 4. ACT III: Interactive Constellation Universe (4 Independent Branches on Unified Cosmos)
@@ -741,7 +778,15 @@ if (socialsEl) {
   const layer = document.getElementById("cursor-layer");
   const trail = document.getElementById("cursor-trail");
   const reticle = document.getElementById("cursor-reticle");
-  if (!fine || reducedMotion || !layer || !trail || !reticle) return;
+  if (!fine || !layer || !trail || !reticle) return;
+
+  let dot = document.getElementById("cursor-dot");
+  if (!dot) {
+    dot = document.createElement("div");
+    dot.id = "cursor-dot";
+    dot.className = "cursor-dot";
+    layer.append(dot);
+  }
 
   document.documentElement.classList.add("has-custom-cursor");
   layer.classList.add("is-active");
@@ -749,6 +794,13 @@ if (socialsEl) {
   let w = window.innerWidth;
   let h = window.innerHeight;
   const particles = [];
+
+  let targetX = -100;
+  let targetY = -100;
+  let ringX = -100;
+  let ringY = -100;
+  let cursorVisible = false;
+  let lastFrame = performance.now();
 
   const resizeTrail = () => {
     w = window.innerWidth;
@@ -762,7 +814,9 @@ if (socialsEl) {
   window.addEventListener("resize", resizeTrail);
 
   const syncReticleMode = (target) => {
-    const interactive = target?.closest?.("a, button, input, [role='tab'], .star-label");
+    const interactive = target?.closest?.(
+      "a, button, input, textarea, select, [role='tab'], [role='option'], .star-label, .c-node-action"
+    );
     const c3d = document.body.dataset.cursor3d || "";
     const isMag = Boolean(interactive) || c3d === "pointer";
     const isGrab =
@@ -772,40 +826,87 @@ if (socialsEl) {
         Boolean(target?.closest?.("canvas.showcase-canvas, canvas.constellation-canvas, canvas.hero-canvas")));
     reticle.classList.toggle("is-magnetic", isMag);
     reticle.classList.toggle("is-grab", isGrab);
+    dot.classList.toggle("is-magnetic", isMag);
   };
 
-  window.addEventListener("pointermove", (e) => {
-    if (e.pointerType === "touch" || e.pointerType === "pen") return;
-    reticle.classList.add("is-visible");
-    reticle.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0) translate(-50%, -50%)`;
-    syncReticleMode(e.target);
+  const updateCardGlow = (target, cx, cy) => {
+    const card = target?.closest?.(".project-modal, .launcher-dialog, .contact-card, .about-strip-inner");
+    if (!card) return;
+    const rect = card.getBoundingClientRect();
+    card.style.setProperty("--gx", `${Math.round(cx - rect.left)}px`);
+    card.style.setProperty("--gy", `${Math.round(cy - rect.top)}px`);
+  };
 
-    particles.push({
-      x: e.clientX,
-      y: e.clientY,
-      vx: (Math.random() - 0.5) * 0.55,
-      vy: (Math.random() - 0.5) * 0.55,
-      life: 1,
-      size: 1.2 + Math.random() * 1.3,
-    });
-    if (particles.length > 22) particles.shift();
-  });
+  window.addEventListener(
+    "pointermove",
+    (e) => {
+      if (e.pointerType === "touch" || e.pointerType === "pen") return;
+      targetX = e.clientX;
+      targetY = e.clientY;
+      if (!cursorVisible) {
+        ringX = targetX;
+        ringY = targetY;
+        cursorVisible = true;
+      }
+
+      dot.classList.add("is-visible");
+      reticle.classList.add("is-visible");
+      dot.style.transform = `translate3d(${targetX}px, ${targetY}px, 0) translate(-50%, -50%)`;
+
+      syncReticleMode(e.target);
+      updateCardGlow(e.target, e.clientX, e.clientY);
+
+      if (!reducedMotion) {
+        particles.push({
+          x: e.clientX,
+          y: e.clientY,
+          vx: (Math.random() - 0.5) * 0.52,
+          vy: (Math.random() - 0.5) * 0.52,
+          life: 1,
+          size: 1.15 + Math.random() * 1.25,
+        });
+        if (particles.length > 22) particles.shift();
+      }
+    },
+    { passive: true }
+  );
 
   window.addEventListener("pointerdown", (e) => {
     if (e.pointerType === "touch" || e.pointerType === "pen") return;
+    dot.classList.add("is-pressed");
     reticle.classList.add("is-pressed");
   });
 
   window.addEventListener("pointerup", () => {
+    dot.classList.remove("is-pressed");
     reticle.classList.remove("is-pressed");
   });
 
-  document.addEventListener("mouseleave", () => {
-    reticle.classList.remove("is-visible");
+  document.documentElement.addEventListener("mouseleave", (e) => {
+    if (!e.relatedTarget) {
+      cursorVisible = false;
+      dot.classList.remove("is-visible");
+      reticle.classList.remove("is-visible");
+    }
   });
 
-  function loop() {
+  function loop(now = performance.now()) {
     requestAnimationFrame(loop);
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastFrame) / 1000));
+    lastFrame = now;
+
+    if (cursorVisible) {
+      if (reducedMotion) {
+        ringX = targetX;
+        ringY = targetY;
+      } else {
+        const follow = 1 - Math.exp(-18 * dt);
+        ringX += (targetX - ringX) * follow;
+        ringY += (targetY - ringY) * follow;
+      }
+      reticle.style.transform = `translate3d(${ringX.toFixed(2)}px, ${ringY.toFixed(2)}px, 0) translate(-50%, -50%)`;
+    }
+
     if (!ctx || reducedMotion || document.hidden) return;
     ctx.clearRect(0, 0, w, h);
     for (let i = particles.length - 1; i >= 0; i--) {
@@ -891,14 +992,18 @@ function syncLauncherSelection() {
 let suppressNextSlash = false;
 
 function openLauncher(fromSlashKey = false) {
-  if (!dialog) return;
+  if (!dialog || !launcherBackdrop) return;
+  lastLauncherTriggerEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  window.clearTimeout(launcherCloseTimer);
   sound.playTick();
   suppressNextSlash = fromSlashKey;
   activeOptionIdx = 0;
   searchInput.value = "";
   renderLauncher("");
-  if (typeof dialog.showModal === "function") dialog.showModal();
-  else dialog.setAttribute("open", "");
+  launcherBackdrop.hidden = false;
+  void launcherBackdrop.offsetWidth;
+  launcherBackdrop.classList.add("is-open");
+  syncBodyModalLock();
   requestAnimationFrame(() => {
     if (suppressNextSlash && searchInput.value === "/") {
       searchInput.value = "";
@@ -908,16 +1013,26 @@ function openLauncher(fromSlashKey = false) {
 }
 
 function closeLauncher() {
-  if (!dialog) return;
+  if (!dialog || !launcherBackdrop || !isBackdropOpen(launcherBackdrop)) return;
+  window.clearTimeout(launcherCloseTimer);
   suppressNextSlash = false;
-  if (typeof dialog.close === "function") dialog.close();
-  else dialog.removeAttribute("open");
+  launcherBackdrop.classList.remove("is-open");
+  syncBodyModalLock();
+  const finish = () => {
+    if (!launcherBackdrop.classList.contains("is-open")) {
+      launcherBackdrop.hidden = true;
+      lastLauncherTriggerEl?.focus?.();
+      lastLauncherTriggerEl = null;
+    }
+  };
+  if (reducedMotion) finish();
+  else launcherCloseTimer = window.setTimeout(finish, 200);
 }
 
 openers.forEach((b) => b.addEventListener("click", () => openLauncher(false)));
 closeBtn?.addEventListener("click", closeLauncher);
-dialog?.addEventListener("click", (e) => {
-  if (e.target === dialog) closeLauncher();
+launcherBackdrop?.addEventListener("click", (e) => {
+  if (e.target === launcherBackdrop) closeLauncher();
 });
 searchInput?.addEventListener("input", (e) => {
   if (suppressNextSlash) {
@@ -960,19 +1075,32 @@ searchInput?.addEventListener("keydown", (e) => {
 });
 
 document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    if (isBackdropOpen(launcherBackdrop)) {
+      e.preventDefault();
+      closeLauncher();
+      return;
+    }
+    if (isBackdropOpen(projectModalBackdrop)) {
+      e.preventDefault();
+      closeProjectModal();
+      return;
+    }
+  }
+
   const tag = document.activeElement?.tagName;
   const typing = tag === "INPUT" || tag === "TEXTAREA" || document.activeElement?.isContentEditable;
 
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
     e.preventDefault();
-    if (dialog?.open) closeLauncher();
+    if (isBackdropOpen(launcherBackdrop)) closeLauncher();
     else openLauncher(false);
     return;
   }
 
   if (typing) return;
 
-  if (e.key === "/" && !dialog?.open && !projectModal?.open) {
+  if (e.key === "/" && !isBackdropOpen(launcherBackdrop) && !isBackdropOpen(projectModalBackdrop)) {
     e.preventDefault();
     openLauncher(true);
   }
