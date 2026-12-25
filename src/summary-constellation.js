@@ -158,35 +158,25 @@ function ambientPulses(t, segCount) {
   return out;
 }
 
-// Asymmetric organic 3D hub directions with wide quadrant clearance around ysidd.xyz
+// Balanced 3D layout tailored for 4 hubs radiating cleanly into open space around ysidd.xyz
 const HUB_ANCHORS = {
-  "mod-builds": [-3.35, 0.85, 0.72],
-  "mod-interests": [1.75, 2.15, -0.78],
-  "mod-contact": [3.2, -0.68, 0.88],
-  "mod-sports": [-1.05, -2.15, -1.0],
+  "mod-builds": [-2.85, 1.45, 0.85],
+  "mod-interests": [2.85, 1.35, -0.75],
+  "mod-sports": [-2.35, -1.55, -0.9],
+  "mod-contact": [2.45, -1.45, 0.9],
 };
 
-function computeOutwardLeafFan(hubVec, idx, total, baseRadius) {
-  // Construct orthonormal basis pointing strictly outward away from ysidd.xyz (0,0,0)
+function computeOutwardLeafSphere(hubVec, idx, total, radius) {
+  // Generate Fibonacci points and gently bias away from origin (0,0,0) so satellites fan cleanly outward
+  const y = 1 - ((idx + 0.5) / Math.max(1, total)) * 2;
+  const r = Math.sqrt(Math.max(0, 1 - y * y));
+  const theta = idx * Math.PI * (3 - Math.sqrt(5)) + 0.4;
+  const v = new THREE.Vector3(Math.cos(theta) * r, y, Math.sin(theta) * r);
   const outward = hubVec.clone().normalize();
-  const upRef = Math.abs(outward.y) < 0.88 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
-  const orthoSide = new THREE.Vector3().crossVectors(outward, upRef).normalize();
-  const orthoVert = new THREE.Vector3().crossVectors(orthoSide, outward).normalize();
-
-  // Spread across forward hemisphere with alternating tiers so all labels keep vertical & horizontal spacing
-  const u = total <= 1 ? 0 : (idx / (total - 1)) * 2 - 1;
-  const fanAngle = u * (total >= 6 ? 1.18 : 1.02);
-  const signTier = idx % 2 === 0 ? 1 : -1;
-  const pitch = signTier * (0.44 + 0.22 * (1 - Math.abs(u)));
-
-  const dir = new THREE.Vector3()
-    .addScaledVector(outward, Math.cos(fanAngle) * 0.9 + 0.45)
-    .addScaledVector(orthoVert, Math.sin(fanAngle) * 0.88)
-    .addScaledVector(orthoSide, pitch * 0.68)
-    .normalize();
-
-  const tierRadius = baseRadius * (idx % 2 === 0 ? 1.08 : 0.92);
-  return hubVec.clone().addScaledVector(dir, tierRadius);
+  if (v.dot(outward) < -0.25) {
+    v.addScaledVector(outward, 0.65).normalize();
+  }
+  return hubVec.clone().addScaledVector(v, radius);
 }
 
 function computeLayout(nodes) {
@@ -206,42 +196,14 @@ function computeLayout(nodes) {
     ];
     pos.set(mod.id, anchor);
     const hubVec = new THREE.Vector3(anchor[0], anchor[1], anchor[2]);
-    const hubNorm = hubVec.clone().normalize();
-    const minOutwardDist = hubVec.length() + 0.58;
 
     const children = nodes
       .filter((n) => n.parentId === mod.id)
       .sort((a, b) => a.id.localeCompare(b.id));
 
-    const leafRadius = children.length >= 6 ? 1.96 : children.length === 5 ? 1.54 : 1.36;
-    const childVecs = children.map((_, cIdx) =>
-      computeOutwardLeafFan(hubVec, cIdx, children.length, leafRadius)
-    );
-
-    // Pairwise repulsion pass so sibling stars & labels stay cleanly separated and never pull inward
-    const minSep = children.length >= 6 ? 1.34 : 1.04;
-    for (let pass = 0; pass < 10; pass++) {
-      for (let i = 0; i < childVecs.length; i++) {
-        for (let j = i + 1; j < childVecs.length; j++) {
-          const delta = new THREE.Vector3().subVectors(childVecs[i], childVecs[j]);
-          const dist = delta.length();
-          if (dist > 0.001 && dist < minSep) {
-            const push = (minSep - dist) * 0.45;
-            delta.normalize();
-            childVecs[i].addScaledVector(delta, push);
-            childVecs[j].addScaledVector(delta, -push);
-          }
-        }
-        // Keep leaves outside parent hub radius toward outer constellation rim
-        const curDist = childVecs[i].length();
-        if (curDist < minOutwardDist) {
-          childVecs[i].addScaledVector(hubNorm, minOutwardDist - curDist);
-        }
-      }
-    }
-
+    const leafRadius = children.length >= 6 ? 1.52 : children.length === 5 ? 1.38 : 1.24;
     children.forEach((child, cIdx) => {
-      const worldPt = childVecs[cIdx];
+      const worldPt = computeOutwardLeafSphere(hubVec, cIdx, children.length, leafRadius);
       pos.set(child.id, [worldPt.x, worldPt.y, worldPt.z]);
     });
   });
@@ -340,12 +302,9 @@ export class SummaryConstellationScene {
   }
 
   getDefaultDistance() {
-    const aspect = this.width / Math.max(1, this.height);
-    const tanHalfV = Math.tan(THREE.MathUtils.degToRad(21));
-    const hHalfSpan = this.width < 600 ? 5.35 : 5.75;
-    const fitWidth = hHalfSpan / Math.max(0.14, tanHalfV * aspect);
-    const base = this.width < 600 ? 15.8 : this.width < 940 ? 13.6 : 12.1;
-    return Math.min(34, Math.max(base, fitWidth));
+    if (this.width < 600) return 15.6;
+    if (this.width < 940) return 13.4;
+    return 11.6;
   }
 
   buildStars() {
@@ -1073,9 +1032,8 @@ export class SummaryConstellationScene {
       const sx = (vec.x * 0.5 + 0.5) * this.width;
       const sy = (-vec.y * 0.5 + 0.5) * this.height;
       const estW = m.node.label.length * 6.4 + 8;
-      const edgeX = this.width < 600 ? 12 : 22;
-      const collides = placed.some((b) => Math.abs(sx - b.x) < (estW + b.w) / 2 + 8 && Math.abs(sy - b.y) < 23);
-      const clipped = vec.z > 1 || sx < edgeX || sx > this.width - edgeX || sy < 20 || sy > this.height - 26;
+      const collides = placed.some((b) => Math.abs(sx - b.x) < (estW + b.w) / 2 + 8 && Math.abs(sy - b.y) < 20);
+      const clipped = vec.z > 1 || sx < 24 || sx > this.width - 24 || sy < 24 || sy > this.height - 28;
 
       el.style.transform = `translate(-50%, 16px) translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px)`;
       el.style.visibility = clipped || collides ? "hidden" : "visible";
