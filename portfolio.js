@@ -1,9 +1,9 @@
-import { PROJECTS, ABOUT_DATA, CONTACT_DATA, CONSTELLATION_GRAPH, QUICK_ROUTES } from "./src/portfolio-data.js?v=20261225b";
-import { SoundEngine } from "./src/sound-engine.js?v=20261225b";
-import { AmbientCosmos } from "./src/ambient-cosmos.js?v=20261225b";
-import { HeroScene } from "./src/hero-scene.js?v=20261225b";
-import { MonolithScene } from "./src/monolith-scene.js?v=20261225b";
-import { SummaryConstellationScene } from "./src/summary-constellation.js?v=20261225b";
+import { PROJECTS, ABOUT_DATA, CONTACT_DATA, CONSTELLATION_GRAPH, QUICK_ROUTES } from "./src/portfolio-data.js?v=20261225c";
+import { SoundEngine } from "./src/sound-engine.js?v=20261225c";
+import { AmbientCosmos } from "./src/ambient-cosmos.js?v=20261225c";
+import { HeroScene } from "./src/hero-scene.js?v=20261225c";
+import { MonolithScene } from "./src/monolith-scene.js?v=20261225c";
+import { SummaryConstellationScene } from "./src/summary-constellation.js?v=20261225c";
 
 // Preserve legacy Crickillion redirect query behavior
 const legacyPlayGames = new Set(["daily-over", "higher-or-lower", "career-path"]);
