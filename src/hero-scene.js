@@ -1,79 +1,134 @@
 import * as THREE from "../assets/vendor/three.module.min.js";
 
-const PARTICLE_VERT = `
-  attribute float aSize;
+// GPU Morphing 3D Neural Field: Topographic Harmonic Wave <-> Meridian Geodesic Shell <-> 3D Tensor Lattice
+const SCULPT_VERT = `
+  attribute vec3 aPosShell;
+  attribute vec3 aPosLattice;
   attribute float aSeed;
-  attribute float aMix;
+  attribute float aSize;
+
   uniform float uTime;
   uniform float uPixelRatio;
+  uniform float uMixShell;
+  uniform float uMixLattice;
   uniform vec3 uPointer;
   uniform float uPointerActive;
   uniform float uWaveTime;
   uniform float uScrollFade;
-  varying float vAlpha;
+
   varying float vMix;
   varying float vWave;
+  varying float vAlpha;
 
   void main() {
-    vec3 pos = position;
-    float r = length(pos.xz);
-    float angle = atan(pos.z, pos.x) + uTime * (0.14 / (1.0 + r * 0.25));
-    float cosA = cos(angle - atan(pos.z, pos.x));
-    float sinA = sin(angle - atan(pos.z, pos.x));
+    float wWave = max(0.0, 1.0 - uMixShell - uMixLattice);
+    vec3 basePos = position * wWave + aPosShell * uMixShell + aPosLattice * uMixLattice;
 
-    // Gentle orbital drift
-    float nx = pos.x * cosA - pos.z * sinA;
-    float nz = pos.x * sinA + pos.z * cosA;
-    pos.x = nx;
-    pos.z = nz;
-    pos.y += sin(uTime * 0.9 + aSeed * 12.0) * 0.14;
+    // 1. Living wave manifold motion
+    float hWave = (
+      sin(position.x * 1.45 + uTime * 1.25) * 0.42 +
+      cos(position.z * 1.35 - uTime * 0.95) * 0.34 +
+      sin((position.x * 0.8 - position.z * 0.9) + uTime * 0.75) * 0.18
+    );
 
-    // Pointer repulsion / swirl in 3D
-    vec3 toPointer = pos - uPointer;
-    float pDist = length(toPointer);
-    float influence = uPointerActive * exp(-pDist * pDist * 0.36);
-    pos += normalize(toPointer + vec3(0.0001)) * influence * 0.72;
-    pos.y += influence * 0.25;
+    // 2. Shell breathing ripple
+    float shellRipple = sin(uTime * 1.15 + position.y * 2.4 + aSeed * 6.2831) * 0.055;
 
-    // Radial shockwave on core pulse
-    float waveFront = uWaveTime * 9.5;
-    float waveDelta = abs(length(pos) - waveFront);
-    float wave = (uWaveTime > 0.0 && uWaveTime < 1.8) ? exp(-waveDelta * waveDelta * 1.4) * (1.0 - uWaveTime / 1.8) : 0.0;
-    pos += normalize(pos + vec3(0.0001)) * wave * 0.65;
+    // 3. Tensor lattice signal sweep
+    float latSweep = sin(aPosLattice.x * 1.8 - uTime * 2.0 + aPosLattice.y * 1.1) * 0.06;
 
-    // Subtle scroll dispersion
-    pos *= (1.0 + uScrollFade * 0.45);
+    vec3 pos = basePos;
+    pos.y += hWave * wWave + latSweep * uMixLattice;
+    pos += normalize(aPosShell + vec3(0.0001)) * (shellRipple * uMixShell);
+
+    // Smooth ferrofluid cursor interaction
+    vec3 toPtr = pos - uPointer;
+    float dPtr = length(toPtr);
+    float mag = uPointerActive * exp(-dPtr * dPtr * 0.55);
+    pos += normalize(toPtr + vec3(0.0001)) * mag * 0.48;
+    pos.y += mag * 0.32;
+
+    // Radial shockwave on pulse / morph
+    float wf = uWaveTime * 5.6;
+    float wDelta = abs(length(pos) - wf);
+    float ringWave = (uWaveTime > 0.0 && uWaveTime < 1.35)
+      ? exp(-wDelta * wDelta * 2.4) * (1.0 - uWaveTime / 1.35)
+      : 0.0;
+    pos += normalize(pos + vec3(0.0001)) * ringWave * 0.42;
+
+    pos *= (1.0 + uScrollFade * 0.25);
 
     vec4 mvPos = modelViewMatrix * vec4(pos, 1.0);
     gl_Position = projectionMatrix * mvPos;
-    gl_PointSize = (aSize + wave * 2.2) * uPixelRatio * (13.5 / max(2.2, -mvPos.z));
 
-    vMix = clamp(aMix + wave * 0.45 + influence * 0.3, 0.0, 1.0);
-    vWave = wave;
-    vAlpha = (0.38 + 0.55 * (1.0 - clamp(r / 8.5, 0.0, 1.0))) * (1.0 - uScrollFade * 0.75);
+    float crest = clamp((hWave + 0.85) / 1.7, 0.0, 1.0) * wWave;
+    gl_PointSize = (aSize + crest * 1.15 + ringWave * 2.4 + mag * 1.8) * uPixelRatio * (15.5 / max(2.2, -mvPos.z));
+
+    vMix = clamp(crest * 0.55 + aSeed * 0.35 + mag * 0.5 + ringWave * 0.5, 0.0, 1.0);
+    vWave = ringWave + mag * 0.65;
+    float depthFade = 1.0 - clamp((-mvPos.z - 6.0) / 8.5, 0.0, 0.52);
+    vAlpha = (0.52 + 0.44 * depthFade + crest * 0.25) * (1.0 - uScrollFade * 0.84);
   }
 `;
 
-const PARTICLE_FRAG = `
-  uniform vec3 uColorA;
-  uniform vec3 uColorB;
-  varying float vAlpha;
+const SCULPT_FRAG = `
+  uniform vec3 uColorDeep;
+  uniform vec3 uColorBright;
   varying float vMix;
   varying float vWave;
+  varying float vAlpha;
 
   void main() {
-    float d = length(gl_PointCoord - vec2(0.5)) * 2.0;
-    float glow = exp(-d * d * 4.4) * (1.0 - smoothstep(0.75, 1.0, d));
-    vec3 col = mix(uColorA, uColorB, vMix) + vec3(0.25) * vWave;
-    gl_FragColor = vec4(col, glow * vAlpha);
+    float r = length(gl_PointCoord - vec2(0.5)) * 2.0;
+    float core = exp(-r * r * 4.2) * (1.0 - smoothstep(0.75, 1.0, r));
+    vec3 col = mix(uColorDeep, uColorBright, vMix) + vec3(0.32, 0.26, 0.48) * vWave;
+    gl_FragColor = vec4(col, core * clamp(vAlpha, 0.0, 1.0));
   }
 `;
 
+const LINE_FRAG = `
+  uniform vec3 uColorDeep;
+  uniform vec3 uColorBright;
+  uniform float uLineOpacity;
+  varying float vMix;
+  varying float vWave;
+  varying float vAlpha;
+
+  void main() {
+    vec3 col = mix(uColorDeep, uColorBright, vMix * 0.85 + 0.1) + vec3(0.25, 0.2, 0.4) * vWave;
+    gl_FragColor = vec4(col, clamp(vAlpha * uLineOpacity + vWave * 0.22, 0.0, 0.65));
+  }
+`;
+
+const MODES = ["wave", "shell", "lattice"];
+
+function damp(curr, target, lambda, dt) {
+  return curr + (target - curr) * (1 - Math.exp(-lambda * dt));
+}
+
+function makeGlowTexture() {
+  const c = document.createElement("canvas");
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext("2d");
+  const g = ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
+  g.addColorStop(0, "rgba(180, 156, 255, 0.28)");
+  g.addColorStop(0.38, "rgba(122, 90, 248, 0.12)");
+  g.addColorStop(0.75, "rgba(65, 42, 160, 0.03)");
+  g.addColorStop(1, "rgba(0, 0, 0, 0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 256, 256);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 export class HeroScene {
-  constructor({ canvas, reducedMotion = false, onPulse }) {
+  constructor({ canvas, reducedMotion = false, onPulse, onModeChange }) {
     this.canvas = canvas;
     this.reducedMotion = reducedMotion;
     this.onPulse = onPulse;
+    this.onModeChange = onModeChange;
 
     this.width = canvas.clientWidth || window.innerWidth;
     this.height = canvas.clientHeight || window.innerHeight;
@@ -81,122 +136,168 @@ export class HeroScene {
     this.disposed = false;
     this.useFallback2D = false;
 
-    this.pointerNorm = { x: 0, y: 0 };
+    this.modeIndex = 0; // 0: wave, 1: shell, 2: lattice
+    this.weights = { shell: 0, lattice: 0 };
+
+    this.pointerNDC = new THREE.Vector2(0, 0);
     this.pointerSmooth = { x: 0, y: 0 };
     this.pointerWorld = new THREE.Vector3(0, 0, 0);
     this.pointerActive = 0;
     this.pointerActiveGoal = 0;
+
+    this.orbit = { rotX: 0.42, rotY: -0.58, targetX: 0.42, targetY: -0.58 };
+    this.drag = { active: false, lastX: 0, lastY: 0, dist: 0 };
     this.waveTime = -1;
     this.scrollFade = 0;
 
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(42, this.width / Math.max(1, this.height), 0.1, 80);
-    this.camera.position.set(0, 0.75, this.width < 680 ? 11.4 : 9.0);
-
-    this.clock = new THREE.Clock();
+    this.camera = new THREE.PerspectiveCamera(40, this.width / Math.max(1, this.height), 0.1, 60);
     this.raycaster = new THREE.Raycaster();
     this.plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+    this.clock = new THREE.Clock();
 
-    this.buildScene();
+    this.buildSculpture();
     this.initRenderer();
     this.bindEvents();
     this.resize();
     this.animate();
   }
 
-  buildScene() {
-    // Central sculptural 3D singularity (TorusKnot + twin orbital rings)
-    this.coreGroup = new THREE.Group();
-    this.scene.add(this.coreGroup);
+  setMode(idx) {
+    this.modeIndex = ((idx % MODES.length) + MODES.length) % MODES.length;
+    this.triggerPulse(false);
+    this.onModeChange?.(this.modeIndex, MODES[this.modeIndex]);
+  }
 
-    const knotGeo = new THREE.TorusKnotGeometry(1.12, 0.3, 128, 20, 2, 3);
-    const knotInnerMat = new THREE.MeshBasicMaterial({
-      color: new THREE.Color("#0b0816"),
-      transparent: true,
-      opacity: 0.92,
-    });
-    this.knotInner = new THREE.Mesh(knotGeo, knotInnerMat);
+  cycleMode() {
+    this.setMode(this.modeIndex + 1);
+  }
 
-    const knotWireMat = new THREE.MeshBasicMaterial({
-      color: new THREE.Color("#b49cff"),
-      wireframe: true,
-      transparent: true,
-      opacity: 0.28,
-    });
-    this.knotWire = new THREE.Mesh(knotGeo, knotWireMat);
-    this.knotWire.scale.setScalar(1.015);
+  buildSculpture() {
+    this.group = new THREE.Group();
+    this.scene.add(this.group);
 
-    const ringGeoA = new THREE.TorusGeometry(2.05, 0.012, 10, 96);
-    const ringMatA = new THREE.MeshBasicMaterial({
-      color: new THREE.Color("#dcd1ff"),
-      transparent: true,
-      opacity: 0.36,
-    });
-    this.ringA = new THREE.Mesh(ringGeoA, ringMatA);
-    this.ringA.rotation.set(Math.PI / 2.5, 0.32, 0);
+    // Atmospheric radial aura right behind sculpture so it pops cleanly above background stars
+    const aura = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: makeGlowTexture(),
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        opacity: 0.85,
+      }),
+    );
+    aura.scale.set(6.8, 5.2, 1);
+    aura.position.set(0, 0, -0.8);
+    this.auraSprite = aura;
+    this.group.add(aura);
 
-    const ringGeoB = new THREE.TorusGeometry(2.55, 0.009, 10, 108);
-    const ringMatB = new THREE.MeshBasicMaterial({
-      color: new THREE.Color("#7a5af8"),
-      transparent: true,
-      opacity: 0.3,
-    });
-    this.ringB = new THREE.Mesh(ringGeoB, ringMatB);
-    this.ringB.rotation.set(-Math.PI / 3.2, -0.45, 0.2);
+    // 48 rows x 50 cols = 2,400 morphable vertices shared cleanly by Points and Contour Lines
+    const ROWS = 48;
+    const COLS = 50;
+    const COUNT = ROWS * COLS;
 
-    this.coreGroup.add(this.knotInner, this.knotWire, this.ringA, this.ringB);
+    const posWave = new Float32Array(COUNT * 3);
+    const posShell = new Float32Array(COUNT * 3);
+    const posLattice = new Float32Array(COUNT * 3);
+    const seeds = new Float32Array(COUNT);
+    const sizes = new Float32Array(COUNT);
 
-    // 3,000 interactive spiral / orbital particles
-    const count = 3000;
-    const positions = new Float32Array(count * 3);
-    const sizes = new Float32Array(count);
-    const seeds = new Float32Array(count);
-    const mixes = new Float32Array(count);
+    // Lattice dimensions: 12 x 10 x 20 = 2400
+    const lx = 12;
+    const ly = 10;
+    const lz = 20;
 
-    for (let i = 0; i < count; i++) {
-      const arm = i % 3;
-      const t = Math.pow(Math.random(), 0.72);
-      const radius = 1.65 + t * 6.8;
-      const theta = arm * ((Math.PI * 2) / 3) + radius * 0.65 + (Math.random() - 0.5) * 0.9;
-      const spreadY = (Math.random() - 0.5) * (0.45 + t * 1.9);
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const i = r * COLS + c;
 
-      positions[i * 3] = Math.cos(theta) * radius;
-      positions[i * 3 + 1] = spreadY;
-      positions[i * 3 + 2] = Math.sin(theta) * radius;
-      sizes[i] = 0.9 + Math.random() * 2.1;
-      seeds[i] = Math.random();
-      mixes[i] = Math.min(1, t * 0.9 + Math.random() * 0.25);
+        // Shape 0: Wide sculpted 3D Harmonic Wave Manifold
+        const u = (c / (COLS - 1) - 0.5) * 5.0;
+        const v = (r / (ROWS - 1) - 0.5) * 4.4;
+        posWave[i * 3] = u;
+        posWave[i * 3 + 1] = 0;
+        posWave[i * 3 + 2] = v;
+
+        // Shape 1: Spherical Latitude/Longitude Harmonic Shell (continuous along rows!)
+        const phi = ((r + 0.5) / ROWS) * Math.PI;
+        const theta = (c / (COLS - 1)) * Math.PI * 2;
+        const rad = 1.98 + 0.14 * Math.sin(phi * 5 + theta * 2);
+        posShell[i * 3] = Math.sin(phi) * Math.cos(theta) * rad;
+        posShell[i * 3 + 1] = Math.cos(phi) * rad;
+        posShell[i * 3 + 2] = Math.sin(phi) * Math.sin(theta) * rad;
+
+        // Shape 2: 3D Isometric Tensor Block Lattice
+        const gx = i % lx;
+        const gy = Math.floor(i / lx) % ly;
+        const gz = Math.floor(i / (lx * ly));
+        posLattice[i * 3] = (gx / (lx - 1) - 0.5) * 3.0;
+        posLattice[i * 3 + 1] = (gy / (ly - 1) - 0.5) * 2.1;
+        posLattice[i * 3 + 2] = (gz / (lz - 1) - 0.5) * 3.0;
+
+        seeds[i] = (i % 7) / 7;
+        sizes[i] = c % 2 === 0 && r % 2 === 0 ? 2.3 : 1.35;
+      }
     }
 
-    const pGeo = new THREE.BufferGeometry();
-    pGeo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-    pGeo.setAttribute("aSize", new THREE.BufferAttribute(sizes, 1));
-    pGeo.setAttribute("aSeed", new THREE.BufferAttribute(seeds, 1));
-    pGeo.setAttribute("aMix", new THREE.BufferAttribute(mixes, 1));
+    // Connect horizontal contour filaments (every row forms a continuous silk wave / sphere meridian loop!)
+    const indices = [];
+    for (let r = 0; r < ROWS; r++) {
+      if (r % 2 !== 0) continue; // Every 2nd contour line keeps airiness and architectural clarity
+      for (let c = 0; c < COLS - 1; c++) {
+        indices.push(r * COLS + c, r * COLS + c + 1);
+      }
+    }
+    // Cross-ribs every 8 columns for topological grid feel
+    for (let c = 0; c < COLS; c += 8) {
+      for (let r = 0; r < ROWS - 1; r++) {
+        indices.push(r * COLS + c, (r + 1) * COLS + c);
+      }
+    }
 
-    this.pUniforms = {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(posWave, 3));
+    geo.setAttribute("aPosShell", new THREE.BufferAttribute(posShell, 3));
+    geo.setAttribute("aPosLattice", new THREE.BufferAttribute(posLattice, 3));
+    geo.setAttribute("aSeed", new THREE.BufferAttribute(seeds, 1));
+    geo.setAttribute("aSize", new THREE.BufferAttribute(sizes, 1));
+    geo.setIndex(indices);
+
+    this.uniforms = {
       uTime: { value: 0 },
       uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
+      uMixShell: { value: 0 },
+      uMixLattice: { value: 0 },
       uPointer: { value: new THREE.Vector3() },
       uPointerActive: { value: 0 },
       uWaveTime: { value: -1 },
       uScrollFade: { value: 0 },
-      uColorA: { value: new THREE.Color("#f6f4fb") },
-      uColorB: { value: new THREE.Color("#9f83ff") },
+      uColorDeep: { value: new THREE.Color("#7f60f9") },
+      uColorBright: { value: new THREE.Color("#f6f4fb") },
+      uLineOpacity: { value: 0.24 },
     };
 
-    const pMat = new THREE.ShaderMaterial({
-      uniforms: this.pUniforms,
+    const pointMat = new THREE.ShaderMaterial({
+      uniforms: this.uniforms,
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
-      vertexShader: PARTICLE_VERT,
-      fragmentShader: PARTICLE_FRAG,
+      vertexShader: SCULPT_VERT,
+      fragmentShader: SCULPT_FRAG,
     });
 
-    this.particles = new THREE.Points(pGeo, pMat);
-    this.particles.rotation.x = 0.28;
-    this.scene.add(this.particles);
+    const lineMat = new THREE.ShaderMaterial({
+      uniforms: this.uniforms,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      vertexShader: SCULPT_VERT,
+      fragmentShader: LINE_FRAG,
+    });
+
+    this.contourLines = new THREE.LineSegments(geo, lineMat);
+    this.points = new THREE.Points(geo, pointMat);
+    this.group.add(this.contourLines, this.points);
   }
 
   initRenderer() {
@@ -233,26 +334,51 @@ export class HeroScene {
       const rect = this.canvas.getBoundingClientRect();
       const ndcX = ((clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
       const ndcY = -((clientY - rect.top) / Math.max(1, rect.height)) * 2 + 1;
-      this.pointerNorm.x = ndcX;
-      this.pointerNorm.y = ndcY;
-      this.raycaster.setFromCamera(new THREE.Vector2(ndcX, ndcY), this.camera);
+      this.pointerNDC.set(ndcX, ndcY);
+      this.raycaster.setFromCamera(this.pointerNDC, this.camera);
       this.raycaster.ray.intersectPlane(this.plane, this.pointerWorld);
+      this.group.worldToLocal(this.pointerWorld);
       this.pointerActiveGoal = 1;
     };
 
-    const onPointerMove = (e) => updatePointer(e.clientX, e.clientY);
-    const onPointerLeave = () => {
-      this.pointerActiveGoal = 0;
-    };
     const onPointerDown = (e) => {
       if (e.target.closest("a, button")) return;
+      if (e.button !== undefined && e.button !== 0) return;
+      this.drag.active = true;
+      this.drag.lastX = e.clientX;
+      this.drag.lastY = e.clientY;
+      this.drag.dist = 0;
       updatePointer(e.clientX, e.clientY);
-      this.triggerPulse();
+    };
+
+    const onPointerMove = (e) => {
+      updatePointer(e.clientX, e.clientY);
+      if (this.drag.active) {
+        const dx = e.clientX - this.drag.lastX;
+        const dy = e.clientY - this.drag.lastY;
+        this.drag.lastX = e.clientX;
+        this.drag.lastY = e.clientY;
+        this.drag.dist += Math.hypot(dx, dy);
+        this.orbit.targetY += dx * 0.007;
+        this.orbit.targetX = Math.max(-0.9, Math.min(1.15, this.orbit.targetX + dy * 0.006));
+      }
+    };
+
+    const onPointerUp = (e) => {
+      if (!this.drag.active) return;
+      this.drag.active = false;
+      if (this.drag.dist < 8 && !e.target.closest("a, button")) {
+        this.cycleMode();
+      }
+    };
+
+    const onPointerLeave = () => {
+      this.pointerActiveGoal = 0;
     };
 
     const onScroll = () => {
       const h = Math.max(1, heroSection.offsetHeight || window.innerHeight);
-      this.scrollFade = Math.max(0, Math.min(1, window.scrollY / (h * 0.9)));
+      this.scrollFade = Math.max(0, Math.min(1, window.scrollY / (h * 0.92)));
     };
 
     const observer = new IntersectionObserver(
@@ -263,24 +389,28 @@ export class HeroScene {
     );
     observer.observe(heroSection);
 
-    heroSection.addEventListener("pointermove", onPointerMove);
-    heroSection.addEventListener("pointerleave", onPointerLeave);
     heroSection.addEventListener("pointerdown", onPointerDown);
+    heroSection.addEventListener("pointermove", onPointerMove, { passive: true });
+    heroSection.addEventListener("pointerleave", onPointerLeave);
+    window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("pointercancel", onPointerUp);
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", () => this.resize());
 
     this._cleanup = () => {
       observer.disconnect();
+      heroSection.removeEventListener("pointerdown", onPointerDown);
       heroSection.removeEventListener("pointermove", onPointerMove);
       heroSection.removeEventListener("pointerleave", onPointerLeave);
-      heroSection.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", onPointerUp);
       window.removeEventListener("scroll", onScroll);
     };
   }
 
-  triggerPulse() {
+  triggerPulse(withSound = true) {
     this.waveTime = 0.001;
-    this.onPulse?.();
+    if (withSound) this.onPulse?.();
   }
 
   resize() {
@@ -288,7 +418,18 @@ export class HeroScene {
     this.width = parent?.clientWidth || window.innerWidth;
     this.height = parent?.clientHeight || window.innerHeight;
     this.camera.aspect = this.width / Math.max(1, this.height);
-    this.camera.position.z = this.width < 680 ? 11.4 : 9.0;
+
+    if (this.width >= 860) {
+      this.camera.position.set(-1.35, 0.25, 7.6);
+      this.lookTarget = new THREE.Vector3(-1.35, -0.25, 0);
+    } else if (this.width >= 600) {
+      this.camera.position.set(0, 0.2, 8.8);
+      this.lookTarget = new THREE.Vector3(0, -0.52, 0);
+    } else {
+      this.camera.position.set(0, 0.25, 9.8);
+      this.lookTarget = new THREE.Vector3(0, -0.78, 0);
+    }
+    this.camera.lookAt(this.lookTarget);
     this.camera.updateProjectionMatrix();
 
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -301,7 +442,7 @@ export class HeroScene {
       this.renderer.setPixelRatio(dpr);
       this.renderer.setSize(this.width, this.height, false);
     }
-    if (this.pUniforms) this.pUniforms.uPixelRatio.value = dpr;
+    if (this.uniforms) this.uniforms.uPixelRatio.value = dpr;
   }
 
   renderFallback2D(elapsed) {
@@ -311,35 +452,25 @@ export class HeroScene {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, this.width, this.height);
 
-    const cx = this.width * 0.5 + this.pointerSmooth.x * 24;
-    const cy = this.height * 0.48 - this.pointerSmooth.y * 18;
-    const radius = Math.min(this.width, this.height) * 0.28;
+    const cx = this.width >= 860 ? this.width * 0.66 : this.width * 0.5;
+    const cy = this.width >= 860 ? this.height * 0.44 : this.height * 0.34;
+    const span = Math.min(this.width, this.height) * 0.26;
 
-    const grad = ctx.createRadialGradient(cx, cy, 8, cx, cy, radius * 1.45);
-    grad.addColorStop(0, "rgba(180, 156, 255, 0.35)");
-    grad.addColorStop(0.45, "rgba(122, 90, 248, 0.14)");
-    grad.addColorStop(1, "rgba(0, 0, 0, 0)");
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.arc(cx, cy, radius * 1.45, 0, Math.PI * 2);
-    ctx.fill();
-
-    for (let i = 0; i < 42; i++) {
-      const a = (i / 42) * Math.PI * 2 + elapsed * 0.18;
-      const r = radius * (0.45 + (i % 5) * 0.14);
-      const px = cx + Math.cos(a) * r;
-      const py = cy + Math.sin(a) * r * 0.52;
-      ctx.fillStyle = i % 2 ? "rgba(180,156,255,0.65)" : "rgba(246,244,251,0.55)";
+    for (let row = 0; row < 10; row++) {
+      ctx.strokeStyle = `rgba(180, 156, 255, ${(0.14 + row * 0.025).toFixed(2)})`;
+      ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.arc(px, py, 1.5, 0, Math.PI * 2);
-      ctx.fill();
+      for (let c = 0; c <= 40; c++) {
+        const u = (c / 40 - 0.5) * 2;
+        const v = (row / 9 - 0.5) * 2;
+        const wave = Math.sin(u * 2.8 + elapsed * 1.4 + v) * 16 + Math.cos(v * 2.5 - elapsed) * 12;
+        const px = cx + u * span + v * span * 0.25;
+        const py = cy + v * span * 0.42 + wave;
+        if (c === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
     }
-
-    ctx.strokeStyle = "rgba(180, 156, 255, 0.5)";
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, radius * 0.9, radius * 0.36, 0.28 + Math.sin(elapsed * 0.4) * 0.1, 0, Math.PI * 2);
-    ctx.stroke();
   }
 
   animate = () => {
@@ -347,38 +478,50 @@ export class HeroScene {
     requestAnimationFrame(this.animate);
     if (document.hidden || !this.inView) return;
 
-    const dt = Math.min(0.05, this.clock.getDelta() || 0.016);
+    const dt = Math.min(0.035, this.clock.getDelta() || 0.016);
     const elapsed = this.clock.elapsedTime;
 
-    const lerpRate = 1 - Math.exp(-6.5 * dt);
-    this.pointerSmooth.x += (this.pointerNorm.x - this.pointerSmooth.x) * lerpRate;
-    this.pointerSmooth.y += (this.pointerNorm.y - this.pointerSmooth.y) * lerpRate;
-    this.pointerActive += (this.pointerActiveGoal - this.pointerActive) * lerpRate;
+    const pLerp = 1 - Math.exp(-7 * dt);
+    this.pointerSmooth.x += (this.pointerNDC.x - this.pointerSmooth.x) * pLerp;
+    this.pointerSmooth.y += (this.pointerNDC.y - this.pointerSmooth.y) * pLerp;
+    this.pointerActive += (this.pointerActiveGoal - this.pointerActive) * pLerp;
+
+    const goalShell = this.modeIndex === 1 ? 1 : 0;
+    const goalLattice = this.modeIndex === 2 ? 1 : 0;
+    this.weights.shell = damp(this.weights.shell, goalShell, 4.4, dt);
+    this.weights.lattice = damp(this.weights.lattice, goalLattice, 4.4, dt);
 
     if (this.waveTime > 0) {
       this.waveTime += dt * 1.15;
-      if (this.waveTime >= 1.8) this.waveTime = -1;
+      if (this.waveTime >= 1.35) this.waveTime = -1;
     }
 
-    if (!this.reducedMotion) {
-      this.coreGroup.rotation.y = elapsed * 0.22 + this.pointerSmooth.x * 0.35;
-      this.coreGroup.rotation.x = 0.22 - this.pointerSmooth.y * 0.25;
-      this.ringA.rotation.z += dt * 0.28;
-      this.ringB.rotation.z -= dt * 0.2;
+    if (!this.reducedMotion && !this.drag.active) {
+      this.orbit.targetY += dt * (this.modeIndex === 0 ? 0.08 : 0.16);
     }
 
-    const waveScale = this.waveTime > 0 ? 1 + Math.sin((this.waveTime / 1.8) * Math.PI) * 0.14 : 1;
-    this.coreGroup.scale.setScalar(waveScale * (1 - this.scrollFade * 0.22));
-    this.camera.position.x = this.pointerSmooth.x * 0.45;
-    this.camera.position.y = 0.75 + this.pointerSmooth.y * 0.32;
-    this.camera.lookAt(0, 0, 0);
+    const rDamp = this.drag.active ? 16 : 4.8;
+    this.orbit.rotY = damp(this.orbit.rotY, this.orbit.targetY + this.pointerSmooth.x * 0.2, rDamp, dt);
+    this.orbit.rotX = damp(this.orbit.rotX, this.orbit.targetX - this.pointerSmooth.y * 0.14, rDamp, dt);
 
-    if (this.pUniforms) {
-      this.pUniforms.uTime.value = this.reducedMotion ? 0 : elapsed;
-      this.pUniforms.uPointer.value.copy(this.pointerWorld);
-      this.pUniforms.uPointerActive.value = this.pointerActive;
-      this.pUniforms.uWaveTime.value = this.waveTime;
-      this.pUniforms.uScrollFade.value = this.scrollFade;
+    this.group.rotation.y = this.orbit.rotY;
+    this.group.rotation.x = this.orbit.rotX;
+
+    const sScale = (this.waveTime > 0 ? 1 + Math.sin((this.waveTime / 1.35) * Math.PI) * 0.05 : 1) * (1 - this.scrollFade * 0.15);
+    this.group.scale.setScalar(sScale);
+    if (this.auraSprite) {
+      this.auraSprite.material.opacity = (0.85 - this.scrollFade * 0.7);
+    }
+
+    if (this.uniforms) {
+      this.uniforms.uTime.value = this.reducedMotion ? 0 : elapsed;
+      this.uniforms.uMixShell.value = this.weights.shell;
+      this.uniforms.uMixLattice.value = this.weights.lattice;
+      this.uniforms.uPointer.value.copy(this.pointerWorld);
+      this.uniforms.uPointerActive.value = this.pointerActive;
+      this.uniforms.uWaveTime.value = this.waveTime;
+      this.uniforms.uScrollFade.value = this.scrollFade;
+      this.uniforms.uLineOpacity.value = 0.25 - this.weights.lattice * 0.1;
     }
 
     if (this.useFallback2D) {

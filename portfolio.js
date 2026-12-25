@@ -1,5 +1,6 @@
 import { PROJECTS, ABOUT_DATA, CONTACT_DATA, CONSTELLATION_GRAPH, QUICK_ROUTES } from "./src/portfolio-data.js";
 import { SoundEngine } from "./src/sound-engine.js";
+import { AmbientCosmos } from "./src/ambient-cosmos.js";
 import { HeroScene } from "./src/hero-scene.js";
 import { MonolithScene } from "./src/monolith-scene.js";
 import { SummaryConstellationScene } from "./src/summary-constellation.js";
@@ -23,6 +24,46 @@ const el = (tag, className, text) => {
 
 const liveStatusEl = document.getElementById("live-status");
 const projectMap = new Map(PROJECTS.map((p) => [p.id, p]));
+
+// 0. Independent Whole-Page Interactive Starfield + Grain Background
+const cosmosCanvas = document.getElementById("ambient-cosmos");
+if (cosmosCanvas) {
+  new AmbientCosmos({ canvas: cosmosCanvas, reducedMotion });
+}
+
+// Smooth top scroll progress hairline + scroll cue
+const scrollProgressEl = document.getElementById("scroll-progress");
+const syncScrollState = () => {
+  const y = window.scrollY || 0;
+  document.body.classList.toggle("is-scrolled", y > 36);
+  if (scrollProgressEl) {
+    const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    const ratio = Math.max(0, Math.min(1, y / max));
+    scrollProgressEl.style.transform = `scaleX(${ratio.toFixed(4)})`;
+  }
+};
+window.addEventListener("scroll", syncScrollState, { passive: true });
+window.addEventListener("resize", syncScrollState, { passive: true });
+syncScrollState();
+
+// Gentle scroll reveals
+const revealEls = [...document.querySelectorAll(".reveal-el")];
+if (reducedMotion) {
+  revealEls.forEach((node) => node.classList.add("is-revealed"));
+} else if (revealEls.length) {
+  const revObs = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-revealed");
+          revObs.unobserve(entry.target);
+        }
+      });
+    },
+    { threshold: 0.02, rootMargin: "120px 0px 80px 0px" },
+  );
+  revealEls.forEach((node) => revObs.observe(node));
+}
 
 // Sound toggle (off by default)
 const soundToggleBtn = document.getElementById("sound-toggle");
@@ -70,21 +111,32 @@ async function copyText(button, rawTarget, resetLabel = "copy") {
   }, 1700);
 }
 
-// 1. ACT I: Hero Particle Singularity
+// 1. ACT I: Interactive Morphing 3D Neural/Tensor Sculpture
 const heroCanvas = document.getElementById("hero-canvas");
+const heroMorphBtn = document.getElementById("hero-morph");
+const heroMorphLabel = document.getElementById("hero-morph-label");
+
+const MORPH_SHORT_NAMES = ["wave", "shell", "lattice"];
+
 const heroScene = heroCanvas
   ? new HeroScene({
       canvas: heroCanvas,
       reducedMotion,
       onPulse: () => sound.playSpark(),
+      onModeChange: (idx) => {
+        sound.playSpark();
+        if (heroMorphLabel) {
+          heroMorphLabel.textContent = `shape: ${MORPH_SHORT_NAMES[idx] || "wave"}`;
+        }
+      },
     })
   : null;
 
-document.getElementById("hero-pulse")?.addEventListener("click", () => {
-  heroScene?.triggerPulse();
+heroMorphBtn?.addEventListener("click", () => {
+  heroScene?.cycleMode();
 });
 
-// Subtle code-telemetry scramble on hero load/hover
+// Subtle code-telemetry scramble on hero hover
 const telemetryEl = document.getElementById("telemetry-text");
 const GLYPHS = "abcdefghijklmnopqrstuvwxyz0123456789_./";
 if (telemetryEl && !reducedMotion) {
@@ -297,7 +349,6 @@ function openProjectModal(projectId) {
   const preview = buildModalPreview(project);
   if (preview) body.append(preview);
 
-  // Click-to-reveal Routes & Stack drawers
   let openTab = null;
   const subtabs = el("div", "room-subtabs");
   const drawer = el("div", "room-drawer-panel");
@@ -388,45 +439,7 @@ projectModal?.addEventListener("click", (e) => {
   if (e.target === projectModal) projectModal.close();
 });
 
-// 4. ACT III: About Skills & Click-to-Reveal Pillars
-const skillsEl = document.getElementById("about-skills");
-if (skillsEl) {
-  ABOUT_DATA.skills.forEach((s) => skillsEl.append(el("span", "skill-chip", s)));
-}
-
-const pillarListEl = document.getElementById("pillar-list");
-const pillarDetailEl = document.getElementById("pillar-detail");
-
-function selectPillar(pillarId) {
-  const p = ABOUT_DATA.pillars.find((x) => x.id === pillarId) || ABOUT_DATA.pillars[0];
-  if (!pillarListEl || !pillarDetailEl) return;
-  [...pillarListEl.children].forEach((b) => {
-    b.setAttribute("aria-selected", String(b.dataset.pillarId === p.id));
-  });
-  pillarDetailEl.replaceChildren();
-  pillarDetailEl.append(el("h3", "", p.title), el("p", "", p.body));
-  const tags = el("div", "skill-chips");
-  tags.style.marginTop = "0";
-  p.tags.forEach((t) => tags.append(el("span", "skill-chip", t)));
-  pillarDetailEl.append(tags);
-}
-
-if (pillarListEl) {
-  ABOUT_DATA.pillars.forEach((p, idx) => {
-    const btn = el("button", "pillar-btn", `${p.index} ${p.label}`);
-    btn.type = "button";
-    btn.dataset.pillarId = p.id;
-    btn.setAttribute("role", "tab");
-    btn.addEventListener("click", () => {
-      sound.playSelect(idx);
-      selectPillar(p.id);
-    });
-    pillarListEl.append(btn);
-  });
-  selectPillar(ABOUT_DATA.pillars[0].id);
-}
-
-// 5. ACT IV: RepoMentor Constellation Summary
+// 4. ACT III: Interactive Constellation Universe (4 Independent Branches on Unified Cosmos)
 const cStage = document.getElementById("constellation-stage");
 const cCanvas = document.getElementById("constellation-canvas");
 const cLabels = document.getElementById("constellation-labels");
@@ -451,13 +464,20 @@ const cNodeMap = new Map(CONSTELLATION_GRAPH.nodes.map((n) => [n.id, n]));
 let constellationScene = null;
 let cCurrentFilter = "all";
 
+function nodeVisibleInFilter(n) {
+  if (cCurrentFilter === "hubs") return ["repository", "module"].includes(n.type);
+  if (cCurrentFilter === "builds") return n.type === "repository" || n.branch === "builds";
+  if (cCurrentFilter === "interests") return n.type === "repository" || n.branch === "interests";
+  if (cCurrentFilter === "sports") return n.type === "repository" || n.branch === "sports";
+  return true;
+}
+
 function renderNavigator(query = "") {
   if (!cNavList) return;
   const q = query.trim().toLowerCase();
   cNavList.replaceChildren();
   const list = CONSTELLATION_GRAPH.nodes.filter((n) => {
-    if (cCurrentFilter === "structure" && !["repository", "module"].includes(n.type)) return false;
-    if (cCurrentFilter === "builds" && !["repository", "module", "entry"].includes(n.type)) return false;
+    if (!nodeVisibleInFilter(n)) return false;
     if (!q) return true;
     return `${n.label} ${n.path} ${n.technology || ""}`.toLowerCase().includes(q);
   });
@@ -465,7 +485,7 @@ function renderNavigator(query = "") {
     const item = el("button", "c-nav-item");
     item.type = "button";
     item.setAttribute("aria-current", String(constellationScene?.selectedId === n.id));
-    item.append(el("span", "", n.label), el("small", "", n.type));
+    item.append(el("span", "", n.label), el("small", "", n.branch === "core" ? "root" : n.branch));
     item.addEventListener("click", () => {
       sound.playSelect(n.id.length);
       constellationScene?.selectNode(n.id);
@@ -494,7 +514,7 @@ function renderConstellationInspector(nodeId) {
   cInspector.replaceChildren();
 
   const top = el("div", "ci-top");
-  top.append(el("span", "", node.type.toUpperCase()));
+  top.append(el("span", "", node.branch === "core" ? "CORE NODE" : `BRANCH // ${node.branch.toUpperCase()}`));
   const closeBtn = el("button", "c-close-btn", "×");
   closeBtn.type = "button";
   closeBtn.setAttribute("aria-label", "Close inspector");
@@ -512,7 +532,7 @@ function renderConstellationInspector(nodeId) {
 
   const tags = el("div", "ci-tags");
   if (node.technology) tags.append(el("span", "", node.technology));
-  tags.append(el("span", "", "Portfolio graph"));
+  tags.append(el("span", "", node.type === "repository" ? "root" : node.type === "module" ? "hub" : "node"));
 
   const actions = el("div", "ci-actions");
   if (node.actionType === "project") {
@@ -539,27 +559,20 @@ function renderConstellationInspector(nodeId) {
 
   const conns = CONSTELLATION_GRAPH.edges.filter(([s, t]) => s === node.id || t === node.id);
   const connHead = el("div", "ci-conn-head");
-  connHead.append(el("span", "", "CONNECTIONS"), el("span", "", String(conns.length).padStart(2, "0")));
+  connHead.append(el("span", "", "BRANCHES"), el("span", "", String(conns.length).padStart(2, "0")));
 
   const connList = el("div", "ci-conn-list");
-  conns.forEach(([s, t, kind]) => {
+  conns.forEach(([s, t]) => {
     const isSource = s === node.id;
     const other = cNodeMap.get(isSource ? t : s);
     if (!other) return;
-    const relation =
-      kind === "contains"
-        ? isSource
-          ? "Contains"
-          : "Contained in"
-        : isSource
-          ? "Connects"
-          : "Used by";
+    const relation = isSource ? "Contains" : "Originates from";
 
     const row = el("button", "ci-conn-row");
     row.type = "button";
     const info = el("span");
     info.append(el("small", "", relation), el("strong", "", other.label));
-    row.append(info, el("span", "ci-conn-type", other.type));
+    row.append(info, el("span", "ci-conn-type", other.branch === "core" ? "root" : other.branch));
     row.addEventListener("click", () => {
       sound.playTick();
       constellationScene?.selectNode(other.id);
@@ -598,8 +611,14 @@ cFilterBtns.forEach((btn) => {
     if (stats && cNodeCountEl && cEdgeCountEl && cMetaSubEl) {
       cNodeCountEl.textContent = String(stats.nodesCount).padStart(2, "0");
       cEdgeCountEl.textContent = String(stats.edgesCount).padStart(2, "0");
-      const label = cCurrentFilter === "all" ? "ALL NODES" : cCurrentFilter === "structure" ? "STRUCTURE" : "BUILDS & HUBS";
-      cMetaSubEl.innerHTML = `${label} <span>/</span> ALL RELATIONSHIPS`;
+      const labelMap = {
+        all: "ALL NODES",
+        hubs: "4 BRANCH HUBS",
+        builds: "BUILDS BRANCH",
+        interests: "INTERESTS BRANCH",
+        sports: "SPORTS BRANCH",
+      };
+      cMetaSubEl.innerHTML = `${labelMap[cCurrentFilter] || "FILTERED"} <span>/</span> ${stats.edgesCount} LINKS`;
     }
     renderNavigator(cSearchInput?.value || "");
   });
@@ -646,6 +665,42 @@ cNavClose?.addEventListener("click", () => {
   cListBtn?.setAttribute("aria-expanded", "false");
 });
 
+// 5. ACT IV: Short Interactive One-Line Bio Above Connect
+const aboutLineEl = document.getElementById("about-strip-line");
+const aboutPillsEl = document.getElementById("about-strip-pills");
+let activeBioId = null;
+
+function renderBioStrip(snippetId = null) {
+  activeBioId = snippetId;
+  const active = ABOUT_DATA.snippets.find((s) => s.id === snippetId);
+  if (aboutLineEl) {
+    aboutLineEl.classList.remove("is-swapping");
+    void aboutLineEl.offsetWidth;
+    aboutLineEl.textContent = active ? active.line : ABOUT_DATA.defaultLine;
+    aboutLineEl.classList.add("is-swapping");
+  }
+  if (aboutPillsEl) {
+    [...aboutPillsEl.children].forEach((btn) => {
+      btn.setAttribute("aria-pressed", String(btn.dataset.bioId === snippetId));
+    });
+  }
+}
+
+if (aboutPillsEl) {
+  ABOUT_DATA.snippets.forEach((item, idx) => {
+    const btn = el("button", "strip-pill", item.label);
+    btn.type = "button";
+    btn.dataset.bioId = item.id;
+    btn.setAttribute("aria-pressed", "false");
+    btn.addEventListener("click", () => {
+      sound.playSelect(idx);
+      renderBioStrip(activeBioId === item.id ? null : item.id);
+    });
+    aboutPillsEl.append(btn);
+  });
+  renderBioStrip(null);
+}
+
 // 6. ACT V: Contact Actions
 document.getElementById("copy-email")?.addEventListener("click", (e) => {
   copyText(e.currentTarget, CONTACT_DATA.email, "copy");
@@ -680,7 +735,7 @@ if (socialsEl) {
   });
 }
 
-// 7. Desktop Fine-Pointer Custom Reticle + Lavender Comet Trail
+// 7. Desktop Custom Circular Dot Reticle (hides native OS pointer completely)
 (function initCustomCursor() {
   const fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
   const layer = document.getElementById("cursor-layer");
@@ -688,6 +743,7 @@ if (socialsEl) {
   const reticle = document.getElementById("cursor-reticle");
   if (!fine || reducedMotion || !layer || !trail || !reticle) return;
 
+  document.documentElement.classList.add("has-custom-cursor");
   layer.classList.add("is-active");
   const ctx = trail.getContext("2d");
   let w = window.innerWidth;
@@ -700,45 +756,68 @@ if (socialsEl) {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     trail.width = Math.round(w * dpr);
     trail.height = Math.round(h * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx?.setTransform(dpr, 0, 0, dpr, 0, 0);
   };
   resizeTrail();
   window.addEventListener("resize", resizeTrail);
 
+  const syncReticleMode = (target) => {
+    const interactive = target?.closest?.("a, button, input, [role='tab'], .star-label");
+    const c3d = document.body.dataset.cursor3d || "";
+    const isMag = Boolean(interactive) || c3d === "pointer";
+    const isGrab =
+      !isMag &&
+      (c3d === "grab" ||
+        c3d === "grabbing" ||
+        Boolean(target?.closest?.("canvas.showcase-canvas, canvas.constellation-canvas, canvas.hero-canvas")));
+    reticle.classList.toggle("is-magnetic", isMag);
+    reticle.classList.toggle("is-grab", isGrab);
+  };
+
   window.addEventListener("pointermove", (e) => {
-    if (e.pointerType !== "mouse") return;
+    if (e.pointerType === "touch" || e.pointerType === "pen") return;
+    reticle.classList.add("is-visible");
     reticle.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0) translate(-50%, -50%)`;
-    const interactive = e.target?.closest("a, button, input, [role='tab']");
-    reticle.classList.toggle("is-magnetic", Boolean(interactive));
+    syncReticleMode(e.target);
 
     particles.push({
       x: e.clientX,
       y: e.clientY,
-      vx: (Math.random() - 0.5) * 0.65,
-      vy: (Math.random() - 0.5) * 0.65,
+      vx: (Math.random() - 0.5) * 0.55,
+      vy: (Math.random() - 0.5) * 0.55,
       life: 1,
-      size: 1.4 + Math.random() * 1.4,
+      size: 1.2 + Math.random() * 1.3,
     });
-    if (particles.length > 26) particles.shift();
+    if (particles.length > 22) particles.shift();
   });
 
-  window.addEventListener("pointerleave", () => {
-    reticle.style.transform = "translate3d(-100px, -100px, 0) translate(-50%, -50%)";
+  window.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "touch" || e.pointerType === "pen") return;
+    reticle.classList.add("is-pressed");
+  });
+
+  window.addEventListener("pointerup", () => {
+    reticle.classList.remove("is-pressed");
+  });
+
+  document.addEventListener("mouseleave", () => {
+    reticle.classList.remove("is-visible");
   });
 
   function loop() {
     requestAnimationFrame(loop);
+    if (!ctx || reducedMotion || document.hidden) return;
     ctx.clearRect(0, 0, w, h);
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i];
       p.x += p.vx;
       p.y += p.vy;
-      p.life -= 0.048;
+      p.life -= 0.055;
       if (p.life <= 0) {
         particles.splice(i, 1);
         continue;
       }
-      ctx.globalAlpha = p.life * 0.45;
+      ctx.globalAlpha = p.life * 0.42;
       ctx.fillStyle = "#b49cff";
       ctx.beginPath();
       ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
@@ -758,48 +837,42 @@ const closeBtn = document.getElementById("launcher-close");
 const openers = [document.getElementById("open-launcher"), document.getElementById("hero-jump")].filter(Boolean);
 
 let activeOptionIdx = 0;
-let filteredRoutes = QUICK_ROUTES;
+let filteredRoutes = [...QUICK_ROUTES];
 
 function renderLauncher(query = "") {
+  if (!resultsList) return;
   const q = query.trim().toLowerCase();
   filteredRoutes = q
-    ? QUICK_ROUTES.filter((item) =>
-        `${item.name} ${item.desc} ${item.path} ${item.keywords}`.toLowerCase().includes(q),
-      )
-    : QUICK_ROUTES;
+    ? QUICK_ROUTES.filter((r) => `${r.name} ${r.desc} ${r.path} ${r.keywords}`.toLowerCase().includes(q))
+    : [...QUICK_ROUTES];
 
-  if (activeOptionIdx >= filteredRoutes.length) activeOptionIdx = 0;
   resultsList.replaceChildren();
   emptyState.hidden = filteredRoutes.length > 0;
 
-  filteredRoutes.forEach((item, index) => {
-    const li = el("li");
-    const link = el("a", "launcher-option");
-    link.href = item.href || item.scrollTarget;
-    if (item.external) {
+  filteredRoutes.forEach((r, idx) => {
+    const li = document.createElement("li");
+    const link = document.createElement("a");
+    link.className = "launcher-option";
+    link.setAttribute("role", "option");
+    link.setAttribute("aria-selected", String(idx === activeOptionIdx));
+    link.href = r.scrollTarget || r.href;
+    if (r.external) {
       link.target = "_blank";
       link.rel = "noopener noreferrer";
     }
-    link.setAttribute("role", "option");
-    link.setAttribute("aria-selected", String(index === activeOptionIdx));
 
-    const left = el("span");
-    left.append(el("span", "launcher-option-name", item.name), el("span", "launcher-option-desc", item.desc));
-    link.append(left, el("span", "launcher-option-path", `${item.path} ${item.scrollTarget ? "↓" : "↗"}`));
+    const left = document.createElement("span");
+    left.append(el("span", "launcher-option-name", r.name), el("span", "launcher-option-desc", r.desc));
+    link.append(left, el("span", "launcher-option-path", r.path));
 
-    link.addEventListener("mousemove", () => {
-      if (activeOptionIdx !== index) {
-        activeOptionIdx = index;
-        syncLauncherSelection();
-      }
-    });
-
-    if (item.scrollTarget) {
+    if (r.scrollTarget) {
       link.addEventListener("click", (e) => {
         e.preventDefault();
         closeLauncher();
-        document.querySelector(item.scrollTarget)?.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth" });
+        document.querySelector(r.scrollTarget)?.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth" });
       });
+    } else {
+      link.addEventListener("click", () => closeLauncher());
     }
 
     li.append(link);
@@ -833,12 +906,6 @@ function openLauncher(fromSlashKey = false) {
     searchInput.focus();
   });
 }
-
-const syncScrollCue = () => {
-  document.body.classList.toggle("is-scrolled", window.scrollY > 36);
-};
-window.addEventListener("scroll", syncScrollCue, { passive: true });
-syncScrollCue();
 
 function closeLauncher() {
   if (!dialog) return;
@@ -911,7 +978,7 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-// 8. Live Website Visit Counter (Abacus API with per-session deduplication)
+// 9. Live Website Visit Counter (Abacus API with per-session deduplication)
 function initVisitCounter() {
   const countEls = [...document.querySelectorAll("[data-visit-count]")];
   const footerPill = document.getElementById("footer-visits");
@@ -1057,4 +1124,3 @@ function initVisitCounter() {
 }
 
 initVisitCounter();
-

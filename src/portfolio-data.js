@@ -224,63 +224,23 @@ export const PROJECTS = [
 export const ABOUT_DATA = {
   fullName: "Siddhant Yeole",
   handle: "@ysiddd",
-  tagline: "CS @ VIT Pune ’30 · AI/ML, Mathematics, Startups & Sports",
-  university: "Vishwakarma Institute of Technology, Pune",
-  aspiration:
-    "Working toward the intersection of foundational AI/mathematical research and deep-tech entrepreneurship.",
-  pillars: [
+  defaultLine: "CS undergrad @ VIT Pune ’30 — building AI/ML systems, 3D web experiences & fast software.",
+  snippets: [
     {
-      id: "aiml",
-      index: "01",
-      label: "AI/ML & Math",
-      title: "Foundational Intelligence & Math",
-      body: "Digging beneath API abstractions into the mathematical principles behind machine learning, reasoning systems, and verifiable outputs.",
-      tags: ["Machine Learning", "Linear Algebra", "Structured Outputs", "Research"],
+      id: "now",
+      label: "now",
+      line: "Exploring first-principles AI/ML, applied math, deep-tech startups & shipping 0→1 products.",
     },
     {
-      id: "systems",
-      index: "02",
-      label: "DSA & Systems",
-      title: "Algorithms & Practical Software",
-      body: "Sharpening data structures, algorithms, and computational problem-solving while shipping fast browser-native and full-stack software.",
-      tags: ["Python", "TypeScript", "Data Structures", "WebAssembly"],
+      id: "stack",
+      label: "stack",
+      line: "Python · TypeScript · React 19 · Three.js / WebGL · FastAPI · Pyodide WASM · Workers.",
     },
     {
-      id: "builds",
-      index: "03",
-      label: "3D & Web Craft",
-      title: "Interactive Products on the Web",
-      body: "Engineering tactile interfaces — from Three.js 3D architectures and particle systems to offline-first PWAs and live Pyodide runtimes.",
-      tags: ["Three.js", "React 19", "FastAPI", "Cloudflare Workers"],
+      id: "off_clock",
+      label: "off_clock",
+      line: "Tracking IPL cricket analytics, football tactics, NBA, Formula 1 & five-set tennis.",
     },
-    {
-      id: "startups",
-      index: "04",
-      label: "Startups & Hackathons",
-      title: "Deep-Tech & Case Competitions",
-      body: "Energized by hackathons (CodeAstra India 2026 with team code_blooded), case competitions, product strategy, and zero-to-one building.",
-      tags: ["Product Strategy", "CodeAstra ’26", "0→1 Execution", "Venture"],
-    },
-    {
-      id: "sports",
-      index: "05",
-      label: "Sports Fanatic",
-      title: "Cricket, Football, NBA, F1 & Tennis",
-      body: "Outside software: tracking IPL match analytics, football tactics, NBA showdowns, F1 race weekends, and five-set tennis thrillers.",
-      tags: ["Cricket / IPL", "Football", "NBA", "Formula 1", "Tennis"],
-    },
-  ],
-  skills: [
-    "Python",
-    "TypeScript",
-    "React",
-    "Three.js / WebGL",
-    "FastAPI",
-    "Pyodide WASM",
-    "Cloudflare Workers",
-    "Docker",
-    "AI / ML Foundations",
-    "Data Structures",
   ],
 };
 
@@ -297,92 +257,72 @@ export const CONTACT_DATA = {
   ],
 };
 
-// RepoMentor-exact Bottom Summary Constellation Graph (clean independent branches, no cross-node links)
+// Portfolio Map — 4 independent branches from ysidd.xyz (builds, interests, sports, connect)
 export const CONSTELLATION_GRAPH = {
   nodes: [
-    // Root core
-    { id: "siddhant", label: "ysidd.xyz", path: "/", type: "repository", parentId: null, technology: "Portfolio · Three.js", summary: "Siddhant Yeole — CS undergraduate at VIT Pune ’30 building AI tools, interactive 3D web experiences, and daily browser games.", actionType: "scroll", actionTarget: "#hero", actionLabel: "Back to top" },
+    // Main root node
+    { id: "siddhant", label: "ysidd.xyz", path: "/", type: "repository", parentId: null, branch: "core", technology: "Portfolio", summary: "Siddhant Yeole — CS @ VIT Pune ’30 building AI tools, interactive 3D web experiences, and daily browser games.", actionType: "scroll", actionTarget: "#hero", actionLabel: "Back to top" },
 
-    // Primary module hubs
-    { id: "mod-builds", label: "builds/", path: "src/builds", type: "module", parentId: "siddhant", technology: "6 Shipped Apps", summary: "Six shipped web apps spanning Python runtimes, Three.js 3D models, transit PWAs, and AI scope workspaces.", actionType: "scroll", actionTarget: "#work", actionLabel: "View 3D Showcase" },
-    { id: "mod-research", label: "ai-math/", path: "src/research", type: "module", parentId: "siddhant", technology: "ML · Algorithms", summary: "Exploring the mathematical foundations of AI/ML, structured reasoning, and algorithmic problem-solving.", actionType: "scroll", actionTarget: "#about", actionLabel: "Explore Pillars" },
-    { id: "mod-craft", label: "webgl-craft/", path: "src/interactive", type: "module", parentId: "siddhant", technology: "Three.js · GLSL", summary: "Three.js shaders, Canvas 2D physics, particle fields, and tactile zero-clutter product design.", actionType: "scroll", actionTarget: "#work", actionLabel: "Open Projects" },
-    { id: "mod-venture", label: "ventures/", path: "src/ventures", type: "module", parentId: "siddhant", technology: "0→1 Startups", summary: "Hackathons, case competitions, and zero-to-one product thinking with team code_blooded.", actionType: "scroll", actionTarget: "#about", actionLabel: "Explore Pillars" },
-    { id: "mod-sports", label: "sports/", path: "src/athletics", type: "module", parentId: "siddhant", technology: "Cricket · Football · NBA · F1 · Tennis", summary: "Outside software: passionate follower of cricket, football, NBA basketball, Formula 1, and tennis.", actionType: "scroll", actionTarget: "#about", actionLabel: "Explore Pillars" },
-    { id: "mod-contact", label: "connect/", path: "src/contact", type: "module", parentId: "siddhant", technology: "Pune · India", summary: "Always open to collaborating with builders, researchers, founders, and sports fans.", actionType: "scroll", actionTarget: "#contact", actionLabel: "Open Contact" },
+    // 4 Independent Branch Hubs
+    { id: "mod-builds", label: "builds/", path: "branch/builds", type: "module", parentId: "siddhant", branch: "builds", technology: "6 Shipped Apps", summary: "Six shipped apps spanning Python runtimes, Three.js 3D models, transit PWAs, and AI scope workspaces.", actionType: "scroll", actionTarget: "#work", actionLabel: "View 3D Showcase" },
+    { id: "mod-interests", label: "interests/", path: "branch/interests", type: "module", parentId: "siddhant", branch: "interests", technology: "5 Core Focuses", summary: "Core technical & entrepreneurial directions: AI/ML, mathematics, web engineering, 3D WebGL, and startups.", actionType: "scroll", actionTarget: "#about", actionLabel: "Read Short Bio" },
+    { id: "mod-sports", label: "sports/", path: "branch/sports", type: "module", parentId: "siddhant", branch: "sports", technology: "Cricket · Football · NBA · F1 · Tennis", summary: "Outside software: passionate follower of cricket, football, NBA basketball, Formula 1, and tennis.", actionType: "scroll", actionTarget: "#about", actionLabel: "Read Short Bio" },
+    { id: "mod-contact", label: "connect/", path: "branch/connect", type: "module", parentId: "siddhant", branch: "connect", technology: "Pune · India", summary: "Always open to collaborating with builders, researchers, founders, and sports fans.", actionType: "scroll", actionTarget: "#contact", actionLabel: "Open Contact" },
 
-    // Builds branch (6 shipped projects)
-    { id: "node-devora", label: "Devora", path: "/devora/", type: "entry", parentId: "mod-builds", technology: "Python · Pyodide", summary: "Python for Engineers — step-by-step traces, Pyodide WASM runtime, and 219 problems.", actionType: "project", actionTarget: "devora", actionLabel: "Inspect Devora" },
-    { id: "node-crickillion", label: "Crickillion", path: "/crickillion/", type: "entry", parentId: "mod-builds", technology: "Canvas 2D · Workers", summary: "Three daily IPL games with Canvas 2D visuals and Cricsheet 2008–2026 match data.", actionType: "project", actionTarget: "crickillion", actionLabel: "Inspect Crickillion" },
-    { id: "node-campus", label: "VIT Pune 3D", path: "/campus/", type: "entry", parentId: "mod-builds", technology: "Three.js · WebGL", summary: "Bibwewadi 3D campus explorer across 15 curated views and Plan projection.", actionType: "project", actionTarget: "campus", actionLabel: "Inspect VIT 3D" },
-    { id: "node-farecheck", label: "FareCheck", path: "/farecheck/", type: "entry", parentId: "mod-builds", technology: "PWA · Leaflet · OCR", summary: "Pune & Mumbai ride fare estimator with interactive maps and screenshot OCR.", actionType: "project", actionTarget: "farecheck", actionLabel: "Inspect FareCheck" },
-    { id: "node-repomentor", label: "RepoMentor", path: "/repomentor/", type: "entry", parentId: "mod-builds", technology: "Three.js · React", summary: "GitHub codebase 3D constellation explorer with CodeMirror 6 and AI Mentor.", actionType: "project", actionTarget: "repomentor", actionLabel: "Inspect RepoMentor" },
-    { id: "node-briefready", label: "BriefReady", path: "render.com", type: "entry", parentId: "mod-builds", technology: "FastAPI · React 19", summary: "Source-linked client brief & scope verifier built at CodeAstra India 2026.", actionType: "project", actionTarget: "briefready", actionLabel: "Inspect BriefReady" },
+    // 1. builds/ subbranches (kept intact)
+    { id: "node-devora", label: "Devora", path: "/devora/", type: "entry", parentId: "mod-builds", branch: "builds", technology: "Python · Pyodide", summary: "Python for Engineers — step-by-step traces, Pyodide WASM runtime, and 219 problems.", actionType: "project", actionTarget: "devora", actionLabel: "Inspect Devora" },
+    { id: "node-crickillion", label: "Crickillion", path: "/crickillion/", type: "entry", parentId: "mod-builds", branch: "builds", technology: "Canvas 2D · Workers", summary: "Three daily IPL games with Canvas 2D visuals and Cricsheet 2008–2026 match data.", actionType: "project", actionTarget: "crickillion", actionLabel: "Inspect Crickillion" },
+    { id: "node-campus", label: "VIT Pune 3D", path: "/campus/", type: "entry", parentId: "mod-builds", branch: "builds", technology: "Three.js · WebGL", summary: "Bibwewadi 3D campus explorer across 15 curated views and Plan projection.", actionType: "project", actionTarget: "campus", actionLabel: "Inspect VIT 3D" },
+    { id: "node-farecheck", label: "FareCheck", path: "/farecheck/", type: "entry", parentId: "mod-builds", branch: "builds", technology: "PWA · Leaflet · OCR", summary: "Pune & Mumbai ride fare estimator with interactive maps and screenshot OCR.", actionType: "project", actionTarget: "farecheck", actionLabel: "Inspect FareCheck" },
+    { id: "node-repomentor", label: "RepoMentor", path: "/repomentor/", type: "entry", parentId: "mod-builds", branch: "builds", technology: "Three.js · React", summary: "GitHub codebase 3D constellation explorer with CodeMirror 6 and AI Mentor.", actionType: "project", actionTarget: "repomentor", actionLabel: "Inspect RepoMentor" },
+    { id: "node-briefready", label: "BriefReady", path: "render.com", type: "entry", parentId: "mod-builds", branch: "builds", technology: "FastAPI · React 19", summary: "Source-linked client brief & scope verifier built at CodeAstra India 2026.", actionType: "project", actionTarget: "briefready", actionLabel: "Inspect BriefReady" },
 
-    // AI/Math branch
-    { id: "f-ml", label: "ml-foundations", path: "research/ml", type: "file", parentId: "mod-research", technology: "Machine Learning", summary: "First-principles study of optimization, representations, and model behavior.", actionType: "scroll", actionTarget: "#about", actionLabel: "Read About" },
-    { id: "f-linalg", label: "linear-algebra", path: "research/math", type: "file", parentId: "mod-research", technology: "Mathematics", summary: "Linear algebra, probability, and calculus foundations behind modern ML.", actionType: "scroll", actionTarget: "#about", actionLabel: "Read About" },
-    { id: "f-dsa", label: "dsa-systems", path: "research/dsa", type: "file", parentId: "mod-research", technology: "Algorithms", summary: "Data structures, graph traversals, and practical computational efficiency.", actionType: "scroll", actionTarget: "#about", actionLabel: "Read About" },
+    // 2. interests/ subbranches (5 total)
+    { id: "f-aiml", label: "ai-ml", path: "interests/ai-ml", type: "file", parentId: "mod-interests", branch: "interests", technology: "AI & ML", summary: "Digging beneath API abstractions into machine learning mechanics, optimization, and verifiable reasoning.", actionType: "scroll", actionTarget: "#about", actionLabel: "About Siddhant" },
+    { id: "f-math", label: "mathematics", path: "interests/math", type: "file", parentId: "mod-interests", branch: "interests", technology: "Math", summary: "Linear algebra, probability, calculus, and quantitative problem solving.", actionType: "scroll", actionTarget: "#about", actionLabel: "About Siddhant" },
+    { id: "f-webdev", label: "web-dev", path: "interests/web-dev", type: "file", parentId: "mod-interests", branch: "interests", technology: "Full-Stack", summary: "Shipping snappy browser-native apps, React 19 interfaces, FastAPI backends, and edge PWAs.", actionType: "scroll", actionTarget: "#work", actionLabel: "View Builds" },
+    { id: "f-webgl", label: "3d-webgl", path: "interests/3d-webgl", type: "file", parentId: "mod-interests", branch: "interests", technology: "Three.js · GLSL", summary: "Real-time GPU particle systems, custom shaders, interactive cameras, and tactile motion.", actionType: "scroll", actionTarget: "#work", actionLabel: "View Builds" },
+    { id: "f-startups", label: "startups", path: "interests/startups", type: "file", parentId: "mod-interests", branch: "interests", technology: "0→1 Startups", summary: "Deep-tech entrepreneurship, hackathons (team code_blooded), and rapid 0→1 product building.", actionType: "scroll", actionTarget: "#about", actionLabel: "About Siddhant" },
 
-    // WebGL/Craft branch
-    { id: "f-three", label: "three-js", path: "craft/webgl", type: "file", parentId: "mod-craft", technology: "Three.js r172", summary: "Custom scenes, instanced geometries, camera choreography, and WebGL performance.", actionType: "scroll", actionTarget: "#work", actionLabel: "View 3D Showcase" },
-    { id: "f-glsl", label: "glsl-shaders", path: "craft/shaders", type: "file", parentId: "mod-craft", technology: "GLSL", summary: "Additive Fresnel rim halos, radial particle glows, and atmospheric lighting.", actionType: "scroll", actionTarget: "#hero", actionLabel: "View Hero Core" },
-    { id: "f-canvas", label: "canvas-2d", path: "craft/2d", type: "file", parentId: "mod-craft", technology: "Canvas 2D", summary: "Responsive visual simulations and fallback graphics engines.", actionType: "scroll", actionTarget: "#work", actionLabel: "View 3D Showcase" },
-    { id: "f-wasm", label: "pyodide-wasm", path: "craft/runtime", type: "file", parentId: "mod-craft", technology: "WebAssembly", summary: "In-browser sandboxed execution runtimes without server latency.", actionType: "scroll", actionTarget: "#work", actionLabel: "View 3D Showcase" },
+    // 3. sports/ subbranches (kept intact)
+    { id: "f-cricket", label: "cricket", path: "sports/cricket", type: "file", parentId: "mod-sports", branch: "sports", technology: "Cricket", summary: "Test matches, IPL strategy, pitch dynamics, and match analytics.", actionType: "scroll", actionTarget: "#about", actionLabel: "About Siddhant" },
+    { id: "f-football", label: "football", path: "sports/football", type: "file", parentId: "mod-sports", branch: "sports", technology: "Football", summary: "Tactical setups, pressing systems, and European & international football.", actionType: "scroll", actionTarget: "#about", actionLabel: "About Siddhant" },
+    { id: "f-nba", label: "nba", path: "sports/nba", type: "file", parentId: "mod-sports", branch: "sports", technology: "Basketball", summary: "NBA playoff series, shot selection, and spacing analytics.", actionType: "scroll", actionTarget: "#about", actionLabel: "About Siddhant" },
+    { id: "f-f1", label: "formula-1", path: "sports/f1", type: "file", parentId: "mod-sports", branch: "sports", technology: "Motorsport", summary: "Race strategy, tire degradation windows, and qualifying telemetry.", actionType: "scroll", actionTarget: "#about", actionLabel: "About Siddhant" },
+    { id: "f-tennis", label: "tennis", path: "sports/tennis", type: "file", parentId: "mod-sports", branch: "sports", technology: "Tennis", summary: "Grand Slam rallies, surface shifts, and five-set momentum swings.", actionType: "scroll", actionTarget: "#about", actionLabel: "About Siddhant" },
 
-    // Ventures branch
-    { id: "f-codeblooded", label: "code_blooded", path: "ventures/team", type: "file", parentId: "mod-venture", technology: "Hackathon Team", summary: "Engineering & product squad shipping rapid hackathon builds.", actionType: "scroll", actionTarget: "#about", actionLabel: "Read About" },
-    { id: "f-vit", label: "VIT Pune '30", path: "edu/btech-cse", type: "file", parentId: "mod-venture", technology: "B.Tech CSE", summary: "B.Tech Computer Science & Engineering undergraduate in Pune, India.", actionType: "scroll", actionTarget: "#about", actionLabel: "Read About" },
-    { id: "f-hackathons", label: "hackathons", path: "ventures/0-to-1", type: "file", parentId: "mod-venture", technology: "Product · Strategy", summary: "Case competitions, product teardowns, and zero-to-one venture sprints.", actionType: "scroll", actionTarget: "#about", actionLabel: "Read About" },
-
-    // Sports branch (purely independent sports interests — not connected to Crickillion)
-    { id: "f-cricket", label: "cricket", path: "sports/cricket", type: "file", parentId: "mod-sports", technology: "Cricket", summary: "Test matches, IPL strategy, pitch dynamics, and match analytics.", actionType: "scroll", actionTarget: "#about", actionLabel: "Read About" },
-    { id: "f-football", label: "football", path: "sports/football", type: "file", parentId: "mod-sports", technology: "Football", summary: "Tactical setups, pressing systems, and European & international football.", actionType: "scroll", actionTarget: "#about", actionLabel: "Read About" },
-    { id: "f-nba", label: "nba", path: "sports/nba", type: "file", parentId: "mod-sports", technology: "Basketball", summary: "NBA playoff series, shot selection, and spacing analytics.", actionType: "scroll", actionTarget: "#about", actionLabel: "Read About" },
-    { id: "f-f1", label: "formula-1", path: "sports/f1", type: "file", parentId: "mod-sports", technology: "Motorsport", summary: "Race strategy, tire degradation windows, and qualifying telemetry.", actionType: "scroll", actionTarget: "#about", actionLabel: "Read About" },
-    { id: "f-tennis", label: "tennis", path: "sports/tennis", type: "file", parentId: "mod-sports", technology: "Tennis", summary: "Grand Slam rallies, surface shifts, and five-set momentum swings.", actionType: "scroll", actionTarget: "#about", actionLabel: "Read About" },
-
-    // Connect branch
-    { id: "f-email", label: "email", path: "yeole8siddhant@gmail.com", type: "file", parentId: "mod-contact", technology: "Direct Mail", summary: "Direct email contact for collaborations and engineering roles.", actionType: "scroll", actionTarget: "#contact", actionLabel: "Go to Contact" },
-    { id: "f-github", label: "github.com/ysiddd", path: "git/@ysiddd", type: "file", parentId: "mod-contact", technology: "GitHub", summary: "Open-source repositories and live deployments.", actionType: "href", actionTarget: "https://github.com/ysiddd", actionLabel: "Open GitHub ↗", external: true },
-    { id: "f-x", label: "x.com/y__sidd", path: "social/@y__sidd", type: "file", parentId: "mod-contact", technology: "X / Twitter", summary: "Thoughts on AI, engineering builds, and sports.", actionType: "href", actionTarget: "https://x.com/y__sidd", actionLabel: "Open X ↗", external: true },
-    { id: "f-linkedin", label: "in/y-sidd", path: "linkedin/y-sidd", type: "file", parentId: "mod-contact", technology: "LinkedIn", summary: "Education, background, and professional updates.", actionType: "href", actionTarget: "https://www.linkedin.com/in/y-sidd/", actionLabel: "Open LinkedIn ↗", external: true },
+    // 4. connect/ subbranches (kept intact)
+    { id: "f-email", label: "email", path: "yeole8siddhant@gmail.com", type: "file", parentId: "mod-contact", branch: "connect", technology: "Direct Mail", summary: "Direct email contact for collaborations and engineering roles.", actionType: "scroll", actionTarget: "#contact", actionLabel: "Go to Contact" },
+    { id: "f-github", label: "github.com/ysiddd", path: "git/@ysiddd", type: "file", parentId: "mod-contact", branch: "connect", technology: "GitHub", summary: "Open-source repositories and live deployments.", actionType: "href", actionTarget: "https://github.com/ysiddd", actionLabel: "Open GitHub ↗", external: true },
+    { id: "f-x", label: "x.com/y__sidd", path: "social/@y__sidd", type: "file", parentId: "mod-contact", branch: "connect", technology: "X / Twitter", summary: "Thoughts on AI, engineering builds, and sports.", actionType: "href", actionTarget: "https://x.com/y__sidd", actionLabel: "Open X ↗", external: true },
+    { id: "f-linkedin", label: "in/y-sidd", path: "linkedin/y-sidd", type: "file", parentId: "mod-contact", branch: "connect", technology: "LinkedIn", summary: "Education, background, and professional updates.", actionType: "href", actionTarget: "https://www.linkedin.com/in/y-sidd/", actionLabel: "Open LinkedIn ↗", external: true },
   ],
   edges: [
-    // Root -> module hubs
+    // Root -> 4 branch hubs
     ["siddhant", "mod-builds", "contains"],
-    ["siddhant", "mod-research", "contains"],
-    ["siddhant", "mod-craft", "contains"],
-    ["siddhant", "mod-venture", "contains"],
+    ["siddhant", "mod-interests", "contains"],
     ["siddhant", "mod-sports", "contains"],
     ["siddhant", "mod-contact", "contains"],
-    // builds/ -> projects
+    // builds/ -> 6 projects
     ["mod-builds", "node-devora", "contains"],
     ["mod-builds", "node-crickillion", "contains"],
     ["mod-builds", "node-campus", "contains"],
     ["mod-builds", "node-farecheck", "contains"],
     ["mod-builds", "node-repomentor", "contains"],
     ["mod-builds", "node-briefready", "contains"],
-    // ai-math/ -> independent leaves
-    ["mod-research", "f-ml", "contains"],
-    ["mod-research", "f-linalg", "contains"],
-    ["mod-research", "f-dsa", "contains"],
-    // webgl-craft/ -> independent leaves
-    ["mod-craft", "f-three", "contains"],
-    ["mod-craft", "f-glsl", "contains"],
-    ["mod-craft", "f-canvas", "contains"],
-    ["mod-craft", "f-wasm", "contains"],
-    // ventures/ -> independent leaves
-    ["mod-venture", "f-codeblooded", "contains"],
-    ["mod-venture", "f-vit", "contains"],
-    ["mod-venture", "f-hackathons", "contains"],
-    // sports/ -> independent leaves
+    // interests/ -> 5 interests
+    ["mod-interests", "f-aiml", "contains"],
+    ["mod-interests", "f-math", "contains"],
+    ["mod-interests", "f-webdev", "contains"],
+    ["mod-interests", "f-webgl", "contains"],
+    ["mod-interests", "f-startups", "contains"],
+    // sports/ -> 5 sports
     ["mod-sports", "f-cricket", "contains"],
     ["mod-sports", "f-football", "contains"],
     ["mod-sports", "f-nba", "contains"],
     ["mod-sports", "f-f1", "contains"],
     ["mod-sports", "f-tennis", "contains"],
-    // connect/ -> independent leaves
+    // connect/ -> 4 channels
     ["mod-contact", "f-email", "contains"],
     ["mod-contact", "f-github", "contains"],
     ["mod-contact", "f-x", "contains"],
@@ -391,10 +331,10 @@ export const CONSTELLATION_GRAPH = {
 };
 
 export const QUICK_ROUTES = [
-  { name: "Top — 3D Singularity Hero", desc: "Scroll back to the interactive particle field", path: "#hero", scrollTarget: "#hero", keywords: "home hero top particle 3d singularity" },
+  { name: "Top — 3D Morph Field", desc: "Scroll back to the interactive 3D hero sculpture", path: "#hero", scrollTarget: "#hero", keywords: "home hero top particle 3d morph shell wave" },
   { name: "Work — 3D Project Monoliths", desc: "Explore all 6 shipped projects in the 3D carousel", path: "#work", scrollTarget: "#work", keywords: "work projects showcase 3d monoliths" },
-  { name: "About — Siddhant Yeole", desc: "VIT Pune ’30 · AI/ML, Math, Startups & Sports", path: "#about", scrollTarget: "#about", keywords: "about siddhant yeole vit pune skills linkedin bio sports" },
-  { name: "Universe — RepoMentor Constellation", desc: "Sleek RepoMentor-style interactive 3D summary map", path: "#constellation", scrollTarget: "#constellation", keywords: "constellation universe graph repomentor map" },
+  { name: "Map — Everything Connected", desc: "Interactive 3D map of builds, interests, sports & links", path: "#constellation", scrollTarget: "#constellation", keywords: "constellation map builds interests sports connect" },
+  { name: "About — Siddhant Yeole", desc: "Short interactive bio right above connect", path: "#about", scrollTarget: "#about", keywords: "about siddhant yeole vit pune bio" },
   { name: "Contact — Reach Out", desc: "Email, masked phone reveal, GitHub, X, LinkedIn", path: "#contact", scrollTarget: "#contact", keywords: "contact email phone github twitter x linkedin" },
   { name: "Devora — Home", desc: "Interactive Python lessons & observatory", path: "/devora/", href: "./devora/", external: false, keywords: "devora python lessons observatory units" },
   { name: "Devora — Learning Paths", desc: "Units I–III curriculum for Programming for Engineers", path: "/devora/paths/", href: "./devora/paths/", external: false, keywords: "devora paths curriculum units python" },

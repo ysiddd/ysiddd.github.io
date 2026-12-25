@@ -1,16 +1,16 @@
 import * as THREE from "../assets/vendor/three.module.min.js";
 
-// RepoMentor timing & animation constants (from RepoMentor ConstellationCanvas & experienceStore)
+// Formation timing & animation constants
 const TIMING = {
-  playbackRate: 1.9,
-  nodeBloom: 2.9,
-  childBloom: 1.35,
-  edgeDraw: 2.1,
-  pulseFade: 0.22,
-  labelStart: 0.55,
-  labelTyping: 1.6,
-  childLabelStart: 0.1,
-  childLabelTyping: 0.8,
+  playbackRate: 2.0,
+  nodeBloom: 2.75,
+  childBloom: 1.32,
+  edgeDraw: 2.0,
+  pulseFade: 0.24,
+  labelStart: 0.45,
+  labelTyping: 1.45,
+  childLabelStart: 0.08,
+  childLabelTyping: 0.72,
 };
 
 function clamp(v, min, max) {
@@ -33,11 +33,11 @@ function fnvHash(str) {
 
 function motionFor(id) {
   return {
-    bloom: 1.14 + fnvHash(`${id}:bloom`) * 0.22,
-    lead: 1.05 + fnvHash(`${id}:lead`) * 0.15,
-    launchOffset: fnvHash(`${id}:launch`) * 0.1,
-    swell: 0.07 + fnvHash(`${id}:swell`) * 0.08,
-    rim: 0.26 + fnvHash(`${id}:rim`) * 0.16,
+    bloom: 1.12 + fnvHash(`${id}:bloom`) * 0.22,
+    lead: 1.02 + fnvHash(`${id}:lead`) * 0.14,
+    launchOffset: fnvHash(`${id}:launch`) * 0.09,
+    swell: 0.08 + fnvHash(`${id}:swell`) * 0.08,
+    rim: 0.28 + fnvHash(`${id}:rim`) * 0.16,
   };
 }
 
@@ -103,14 +103,13 @@ function edgeSchedule(edge, delays) {
   const to = sourceLater ? edge.source : edge.target;
   const from = sourceLater ? edge.target : edge.source;
   const m = motionFor(to);
-  const isContains = edge.kind === "contains";
   return {
     from,
     to,
-    start: Math.max(0, Math.max(sTime, tTime) + (isContains ? -m.lead : bloomSpan(false, m.bloom) + fnvHash(`${edge.id}:wait`) * 0.16)),
-    duration: isContains ? m.lead + bloomSpan(false, m.bloom) + 0.04 : 1.6 + fnvHash(`${edge.id}:travel`) * 0.45,
-    strength: 0.65 + fnvHash(`${edge.id}:light`) * 0.3,
-    tail: 0.08 + fnvHash(`${edge.id}:tail`) * 0.08,
+    start: Math.max(0, Math.max(sTime, tTime) - m.lead),
+    duration: m.lead + bloomSpan(false, m.bloom) + 0.04,
+    strength: 0.7 + fnvHash(`${edge.id}:light`) * 0.28,
+    tail: 0.1 + fnvHash(`${edge.id}:tail`) * 0.08,
   };
 }
 
@@ -123,9 +122,9 @@ function starMotion(t, delay, isRoot, m) {
   const coreScale = Math.max(0.001, bloom * (1 + swell * (1 - settle)));
   return {
     coreScale,
-    haloScale: coreScale * 1.65,
+    haloScale: coreScale * 1.75,
     light: quintic(local / 1.6),
-    haloLight: quintic(local / 1.8) * (0.7 + rimWave * (isRoot ? 0.4 : m?.rim ?? 0.4)),
+    haloLight: quintic(local / 1.8) * (0.76 + rimWave * (isRoot ? 0.42 : m?.rim ?? 0.42)),
   };
 }
 
@@ -139,19 +138,19 @@ function edgeProgress(t, start, duration = TIMING.edgeDraw) {
 function ambientPulses(t, segCount) {
   if (t < 0 || segCount === 0) return [];
   const out = [];
-  for (let lane = 0; lane < 2; lane++) {
-    const laneT = t - lane * 2.3;
+  for (let lane = 0; lane < 3; lane++) {
+    const laneT = t - lane * 1.7;
     if (laneT < 0) continue;
-    const cycle = Math.floor(laneT / 4.6);
+    const cycle = Math.floor(laneT / 3.8);
     const key = `ambient:${lane}:${cycle}`;
-    const wait = cycle * 4.6 + fnvHash(`${key}:wait`) * 0.65;
-    const speed = 1.5 + fnvHash(`${key}:speed`) * 0.9;
+    const wait = cycle * 3.8 + fnvHash(`${key}:wait`) * 0.55;
+    const speed = 1.35 + fnvHash(`${key}:speed`) * 0.75;
     const st = edgeProgress(laneT, wait, speed);
     if (st.light > 0) {
       out.push({
         index: Math.floor(fnvHash(`${key}:edge`) * segCount),
         progress: st.progress,
-        light: st.light * (0.3 + fnvHash(`${key}:light`) * 0.2),
+        light: st.light * (0.42 + fnvHash(`${key}:light`) * 0.25),
         reverse: fnvHash(`${key}:direction`) > 0.5,
       });
     }
@@ -159,11 +158,25 @@ function ambientPulses(t, segCount) {
   return out;
 }
 
-function fibonacciSphere(i, total, radius) {
-  const y = 1 - ((i + 0.5) / Math.max(1, total)) * 2;
+// Balanced 3D layout tailored for 4 hubs radiating cleanly into open space around ysidd.xyz
+const HUB_ANCHORS = {
+  "mod-builds": [-2.85, 1.45, 0.85],
+  "mod-interests": [2.85, 1.35, -0.75],
+  "mod-sports": [-2.35, -1.55, -0.9],
+  "mod-contact": [2.45, -1.45, 0.9],
+};
+
+function computeOutwardLeafSphere(hubVec, idx, total, radius) {
+  // Generate Fibonacci points and gently bias away from origin (0,0,0) so satellites fan cleanly outward
+  const y = 1 - ((idx + 0.5) / Math.max(1, total)) * 2;
   const r = Math.sqrt(Math.max(0, 1 - y * y));
-  const theta = i * Math.PI * (3 - Math.sqrt(5));
-  return [Math.cos(theta) * r * radius, y * radius, Math.sin(theta) * r * radius];
+  const theta = idx * Math.PI * (3 - Math.sqrt(5)) + 0.4;
+  const v = new THREE.Vector3(Math.cos(theta) * r, y, Math.sin(theta) * r);
+  const outward = hubVec.clone().normalize();
+  if (v.dot(outward) < -0.25) {
+    v.addScaledVector(outward, 0.65).normalize();
+  }
+  return hubVec.clone().addScaledVector(v, radius);
 }
 
 function computeLayout(nodes) {
@@ -176,22 +189,24 @@ function computeLayout(nodes) {
     .sort((a, b) => a.id.localeCompare(b.id));
 
   modules.forEach((mod, idx) => {
-    const mPos = fibonacciSphere(idx, modules.length, 3.05);
-    pos.set(mod.id, mPos);
+    const anchor = HUB_ANCHORS[mod.id] || [
+      Math.cos((idx / Math.max(1, modules.length)) * Math.PI * 2) * 3.1,
+      (idx % 2 === 0 ? 1 : -1) * 1.3,
+      Math.sin((idx / Math.max(1, modules.length)) * Math.PI * 2) * 2.2,
+    ];
+    pos.set(mod.id, anchor);
+    const hubVec = new THREE.Vector3(anchor[0], anchor[1], anchor[2]);
+
     const children = nodes
       .filter((n) => n.parentId === mod.id)
       .sort((a, b) => a.id.localeCompare(b.id));
+
+    const leafRadius = children.length >= 6 ? 1.52 : children.length === 5 ? 1.38 : 1.24;
     children.forEach((child, cIdx) => {
-      const cPos = fibonacciSphere(cIdx, children.length, 1.1);
-      pos.set(child.id, [mPos[0] + cPos[0], mPos[1] + cPos[1], mPos[2] + cPos[2]]);
+      const worldPt = computeOutwardLeafSphere(hubVec, cIdx, children.length, leafRadius);
+      pos.set(child.id, [worldPt.x, worldPt.y, worldPt.z]);
     });
   });
-
-  [...nodes]
-    .sort((a, b) => a.id.localeCompare(b.id))
-    .forEach((n, idx) => {
-      if (!pos.has(n.id)) pos.set(n.id, fibonacciSphere(idx, nodes.length, 4));
-    });
 
   return pos;
 }
@@ -227,24 +242,25 @@ export class SummaryConstellationScene {
     this.hoveredId = null;
     this.autoRotate = true;
     this.pausedHover = false;
-    this.filterMode = "all"; // "all" | "structure" | "builds"
+    this.filterMode = "all"; // "all" | "hubs" | "builds" | "interests" | "sports"
     this.filterQuery = "";
 
     const startDist = this.getDefaultDistance();
     this.camSpherical = {
-      theta: 0.08,
-      phi: 1.52,
-      radius: reducedMotion ? startDist : startDist + 5,
+      theta: 0.06,
+      phi: 1.5,
+      radius: reducedMotion ? startDist : startDist + 4.2,
     };
     this.camGoal = {
-      theta: 0.08,
-      phi: 1.52,
+      theta: 0.06,
+      phi: 1.5,
       radius: startDist,
     };
     this.lookTarget = new THREE.Vector3(0, 0, 0);
     this.lookGoal = new THREE.Vector3(0, 0, 0);
 
     this.pointerNDC = new THREE.Vector2(-99, -99);
+    this.pointerParallax = { x: 0, y: 0 };
     this.drag = { active: false, lastX: 0, lastY: 0, distance: 0 };
 
     this.nodes = this.graph.nodes;
@@ -260,12 +276,12 @@ export class SummaryConstellationScene {
     this.delays = buildDelays(this.nodes);
     this.totalDuration =
       Math.max(0, ...this.delays.values()) +
-      Math.max(TIMING.nodeBloom, bloomSpan(false, 1.36) + 0.16 + 2.05 + TIMING.pulseFade);
+      Math.max(TIMING.nodeBloom, bloomSpan(false, 1.34) + 0.14 + 1.9 + TIMING.pulseFade);
     this.timeline = reducedMotion ? this.totalDuration : 0;
 
+    // Pure transparent scene so the constellation floats directly on the global starfield background
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color("#000000");
-    this.camera = new THREE.PerspectiveCamera(43, this.width / Math.max(1, this.height), 0.1, 100);
+    this.camera = new THREE.PerspectiveCamera(42, this.width / Math.max(1, this.height), 0.1, 100);
     this.raycaster = new THREE.Raycaster();
     this.clock = new THREE.Clock();
 
@@ -273,10 +289,11 @@ export class SummaryConstellationScene {
     this.edgeSegments = [];
     this.labelEls = new Map();
     this.filteredNodesSet = new Set(this.nodes.map((n) => n.id));
-    this.connectedSet = new Set();
+    this.queryMatchSet = null;
 
     this.buildStars();
     this.buildEdges();
+    this.buildFocusRing();
     this.initRenderer();
     this.buildLabels();
     this.bindEvents();
@@ -285,17 +302,19 @@ export class SummaryConstellationScene {
   }
 
   getDefaultDistance() {
-    return this.width < 650 ? 17 : 13;
+    if (this.width < 600) return 15.6;
+    if (this.width < 940) return 13.4;
+    return 11.6;
   }
 
   buildStars() {
     const count = this.nodes.length;
-    const coreGeo = new THREE.SphereGeometry(1, 10, 8);
+    const coreGeo = new THREE.SphereGeometry(1, 12, 10);
     const coreMat = new THREE.MeshBasicMaterial({ toneMapped: false });
     this.coreInstanced = new THREE.InstancedMesh(coreGeo, coreMat, count);
     this.coreInstanced.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
 
-    const haloGeo = new THREE.SphereGeometry(1, 12, 10);
+    const haloGeo = new THREE.SphereGeometry(1, 14, 12);
     const haloMat = new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
@@ -318,8 +337,8 @@ export class SummaryConstellationScene {
         varying vec3 glowNormal;
         varying vec3 viewDirection;
         void main() {
-          float softness = pow(max(dot(normalize(glowNormal), normalize(viewDirection)), 0.0), 3.0);
-          gl_FragColor = vec4(glowColor, softness * 0.2);
+          float softness = pow(max(dot(normalize(glowNormal), normalize(viewDirection)), 0.0), 2.8);
+          gl_FragColor = vec4(glowColor, softness * 0.28);
         }
       `,
     });
@@ -333,12 +352,12 @@ export class SummaryConstellationScene {
       const p = this.positions.get(node.id);
       const size =
         node.type === "repository"
-          ? 0.072
+          ? 0.088
           : node.type === "module"
-            ? 0.055
+            ? 0.066
             : node.type === "entry"
-              ? 0.048
-              : 0.024;
+              ? 0.052
+              : 0.038;
       const delay = this.delays.get(node.id) ?? 0;
       const motion = motionFor(node.id);
 
@@ -347,7 +366,7 @@ export class SummaryConstellationScene {
       this.dummyObj.updateMatrix();
       this.coreInstanced.setMatrixAt(i, this.dummyObj.matrix);
       this.haloInstanced.setMatrixAt(i, this.dummyObj.matrix);
-      this.tmpColor.setScalar(0.8);
+      this.tmpColor.setScalar(0.85);
       this.coreInstanced.setColorAt(i, this.tmpColor);
       this.haloInstanced.setColorAt(i, this.tmpColor);
 
@@ -405,7 +424,7 @@ export class SummaryConstellationScene {
       new THREE.LineBasicMaterial({
         vertexColors: true,
         transparent: true,
-        opacity: 0.7,
+        opacity: 0.78,
         depthWrite: false,
       }),
     );
@@ -441,15 +460,15 @@ export class SummaryConstellationScene {
           void main() {
             pulseStrength = strength;
             gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-            gl_PointSize = 5.5 * pixelRatio;
+            gl_PointSize = 6.2 * pixelRatio;
           }
         `,
         fragmentShader: `
           varying float pulseStrength;
           void main() {
             float radius = length(gl_PointCoord - vec2(0.5)) * 2.0;
-            float glow = exp(-radius * radius * 6.0) * (1.0 - smoothstep(0.75, 1.0, radius));
-            gl_FragColor = vec4(vec3(0.92, 0.87, 1.0), glow * pulseStrength);
+            float glow = exp(-radius * radius * 5.8) * (1.0 - smoothstep(0.75, 1.0, radius));
+            gl_FragColor = vec4(vec3(0.86, 0.79, 1.0), glow * pulseStrength);
           }
         `,
       }),
@@ -459,17 +478,37 @@ export class SummaryConstellationScene {
     this.scene.add(this.edgeLines, this.trailLines, this.pulsePoints);
   }
 
+  buildFocusRing() {
+    const pts = [];
+    const segs = 48;
+    for (let i = 0; i <= segs; i++) {
+      const a = (i / segs) * Math.PI * 2;
+      pts.push(new THREE.Vector3(Math.cos(a) * 0.24, Math.sin(a) * 0.24, 0));
+    }
+    const geo = new THREE.BufferGeometry().setFromPoints(pts);
+    this.focusRingMat = new THREE.LineBasicMaterial({
+      color: 0xb49cff,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+    });
+    this.focusRing = new THREE.LineLoop(geo, this.focusRingMat);
+    this.focusRing.visible = false;
+    this.scene.add(this.focusRing);
+    this.focusRingScale = 1;
+  }
+
   initRenderer() {
     try {
       this.renderer = new THREE.WebGLRenderer({
         canvas: this.canvas,
         antialias: window.innerWidth >= 650,
-        alpha: false,
+        alpha: true,
         powerPreference: window.innerWidth < 650 ? "low-power" : "high-performance",
       });
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth < 650 ? 1.25 : 1.75));
       this.renderer.setSize(this.width, this.height, false);
-      this.renderer.setClearColor(0x000000, 1);
+      this.renderer.setClearColor(0x000000, 0);
       this.canvas.addEventListener("webglcontextlost", (e) => {
         e.preventDefault();
         this.switchFallback2D();
@@ -488,27 +527,26 @@ export class SummaryConstellationScene {
 
   buildLabels() {
     this.labelsContainer.replaceChildren();
-    this.nodes
-      .filter((n) => ["module", "repository", "entry"].includes(n.type))
-      .forEach((n) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "star-label projected-label";
-        btn.id = `label-${n.id}`;
-        btn.textContent = n.label;
-        btn.style.clipPath = "inset(0 100% 0 0)";
-        btn.style.opacity = "0";
-        btn.addEventListener("pointerenter", () => this.setHover(n.id));
-        btn.addEventListener("pointerleave", () => {
-          if (this.hoveredId === n.id) this.setHover(null);
-        });
-        btn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          this.selectNode(n.id);
-        });
-        this.labelsContainer.append(btn);
-        this.labelEls.set(n.id, btn);
+    // Create labels for all nodes; leaves stay subtle until their branch/hub is focused or hovered
+    this.nodes.forEach((n) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `star-label projected-label star-label--${n.type}`;
+      btn.id = `label-${n.id}`;
+      btn.textContent = n.label;
+      btn.style.clipPath = "inset(0 100% 0 0)";
+      btn.style.opacity = "0";
+      btn.addEventListener("pointerenter", () => this.setHover(n.id));
+      btn.addEventListener("pointerleave", () => {
+        if (this.hoveredId === n.id) this.setHover(null);
       });
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        this.selectNode(n.id);
+      });
+      this.labelsContainer.append(btn);
+      this.labelEls.set(n.id, btn);
+    });
   }
 
   bindEvents() {
@@ -528,6 +566,13 @@ export class SummaryConstellationScene {
     const resizeObs = new ResizeObserver(() => this.resize());
     resizeObs.observe(this.canvas.parentElement || this.canvas);
 
+    const setCursorState = (state) => {
+      if (!document.documentElement.classList.contains("has-custom-cursor")) {
+        this.canvas.style.cursor = state || "";
+      }
+      document.body.dataset.cursor3d = state || "";
+    };
+
     const onPointerDown = (e) => {
       if (e.button !== undefined && e.button !== 0) return;
       this.drag.active = true;
@@ -536,6 +581,7 @@ export class SummaryConstellationScene {
       this.drag.distance = 0;
       this.pausedHover = true;
       this.canvas.classList.add("is-grabbing");
+      setCursorState("grabbing");
     };
 
     const onPointerMove = (e) => {
@@ -544,6 +590,8 @@ export class SummaryConstellationScene {
         ((e.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1,
         -((e.clientY - rect.top) / Math.max(1, rect.height)) * 2 + 1,
       );
+      this.pointerParallax.x = clamp(this.pointerNDC.x, -1, 1);
+      this.pointerParallax.y = clamp(this.pointerNDC.y, -1, 1);
 
       if (this.drag.active) {
         const dx = e.clientX - this.drag.lastX;
@@ -560,6 +608,7 @@ export class SummaryConstellationScene {
       if (e.pointerType !== "touch") {
         const hit = this.pickNode(e.clientX - rect.left, e.clientY - rect.top);
         this.setHover(hit);
+        setCursorState(hit ? "pointer" : "grab");
       }
     };
 
@@ -567,6 +616,7 @@ export class SummaryConstellationScene {
       if (!this.drag.active) return;
       this.drag.active = false;
       this.canvas.classList.remove("is-grabbing");
+      setCursorState(this.hoveredId ? "pointer" : "grab");
 
       if (this.drag.distance < 8) {
         const rect = this.canvas.getBoundingClientRect();
@@ -581,10 +631,16 @@ export class SummaryConstellationScene {
 
     const onPointerEnter = () => {
       this.pausedHover = true;
+      setCursorState(this.hoveredId ? "pointer" : "grab");
     };
     const onPointerLeave = () => {
       this.pausedHover = false;
-      if (!this.drag.active) this.setHover(null);
+      this.pointerParallax.x = 0;
+      this.pointerParallax.y = 0;
+      if (!this.drag.active) {
+        this.setHover(null);
+        setCursorState("");
+      }
     };
 
     this.canvas.addEventListener("pointerdown", onPointerDown);
@@ -618,7 +674,7 @@ export class SummaryConstellationScene {
       }
     }
     let best = null;
-    let bestDist = 26;
+    let bestDist = 28;
     const v = new THREE.Vector3();
     for (const m of this.starMeta) {
       if (!this.filteredNodesSet.has(m.node.id)) continue;
@@ -638,7 +694,10 @@ export class SummaryConstellationScene {
   setHover(nodeId) {
     if (this.hoveredId === nodeId) return;
     this.hoveredId = nodeId;
-    this.canvas.style.cursor = nodeId ? "pointer" : "grab";
+    if (!document.documentElement.classList.contains("has-custom-cursor")) {
+      this.canvas.style.cursor = nodeId ? "pointer" : "grab";
+    }
+    document.body.dataset.cursor3d = nodeId ? "pointer" : "grab";
     if (this.tooltipEl) {
       if (nodeId) {
         const n = this.nodeMap.get(nodeId);
@@ -646,7 +705,7 @@ export class SummaryConstellationScene {
         const strong = document.createElement("strong");
         strong.textContent = n.label;
         const span = document.createElement("span");
-        span.textContent = `${n.type} · ${n.path}`;
+        span.textContent = `${n.technology || n.type} · ${n.path}`;
         this.tooltipEl.append(strong, span);
         this.tooltipEl.hidden = false;
       } else {
@@ -666,10 +725,9 @@ export class SummaryConstellationScene {
     }
     const p = this.positions.get(nodeId);
     if (p) {
-      // Exact RepoMentor focus target (0.3 interpolation keeps full neighborhood visible)
-      this.lookGoal.set(p[0] * 0.3, p[1] * 0.3, p[2] * 0.3);
-      if (this.camGoal.radius > (this.width < 650 ? 12 : 10)) {
-        this.camGoal.radius = this.width < 650 ? 11.5 : 9.4;
+      this.lookGoal.set(p[0] * 0.34, p[1] * 0.34, p[2] * 0.34);
+      if (this.camGoal.radius > (this.width < 650 ? 11.2 : 9.6)) {
+        this.camGoal.radius = this.width < 650 ? 10.8 : 8.9;
       }
     }
     this.onSelectNode?.(nodeId);
@@ -681,8 +739,10 @@ export class SummaryConstellationScene {
     const q = query.trim().toLowerCase();
 
     const visibleByMode = this.nodes.filter((n) => {
-      if (mode === "structure") return ["repository", "module"].includes(n.type);
-      if (mode === "builds") return ["repository", "module", "entry"].includes(n.type);
+      if (mode === "hubs") return ["repository", "module"].includes(n.type);
+      if (mode === "builds") return n.type === "repository" || n.branch === "builds";
+      if (mode === "interests") return n.type === "repository" || n.branch === "interests";
+      if (mode === "sports") return n.type === "repository" || n.branch === "sports";
       return true;
     });
     this.filteredNodesSet = new Set(visibleByMode.map((n) => n.id));
@@ -701,20 +761,20 @@ export class SummaryConstellationScene {
   }
 
   zoomIn() {
-    this.camGoal.radius = clamp(this.camGoal.radius - 1.8, 6.5, 24);
+    this.camGoal.radius = clamp(this.camGoal.radius - 1.6, 6.2, 22);
     this.onInteract?.();
   }
 
   zoomOut() {
-    this.camGoal.radius = clamp(this.camGoal.radius + 1.8, 6.5, 24);
+    this.camGoal.radius = clamp(this.camGoal.radius + 1.6, 6.2, 22);
     this.onInteract?.();
   }
 
   resetCamera() {
     this.selectedId = null;
     this.lookGoal.set(0, 0, 0);
-    this.camGoal.theta = 0.08;
-    this.camGoal.phi = 1.52;
+    this.camGoal.theta = 0.06;
+    this.camGoal.phi = 1.5;
     this.camGoal.radius = this.getDefaultDistance();
     this.onSelectNode?.(null);
   }
@@ -765,7 +825,7 @@ export class SummaryConstellationScene {
     if (this.formationStarted) {
       this.timeline = this.reducedMotion
         ? this.totalDuration
-        : Math.min(this.totalDuration + 10000, this.timeline + Math.min(dt, 0.05) * TIMING.playbackRate);
+        : Math.min(this.totalDuration + 10000, this.timeline + Math.min(dt, 0.035) * TIMING.playbackRate);
     }
 
     if (
@@ -776,16 +836,19 @@ export class SummaryConstellationScene {
       !this.drag.active &&
       !this.selectedId
     ) {
-      this.camGoal.theta += dt * 0.025;
+      this.camGoal.theta += dt * 0.032;
     }
 
-    const r = this.reducedMotion ? 24 : this.drag.active ? 16 : 4.2;
-    this.camSpherical.theta = damp(this.camSpherical.theta, this.camGoal.theta, r, dt);
-    this.camSpherical.phi = damp(this.camSpherical.phi, this.camGoal.phi, r, dt);
+    const pxOff = this.drag.active ? 0 : this.pointerParallax.x * 0.07;
+    const pyOff = this.drag.active ? 0 : this.pointerParallax.y * 0.05;
+
+    const r = this.reducedMotion ? 24 : this.drag.active ? 16 : 4.6;
+    this.camSpherical.theta = damp(this.camSpherical.theta, this.camGoal.theta + pxOff, r, dt);
+    this.camSpherical.phi = damp(this.camSpherical.phi, clamp(this.camGoal.phi - pyOff, 0.35, 2.75), r, dt);
     this.camSpherical.radius = damp(this.camSpherical.radius, this.camGoal.radius, r, dt);
-    this.lookTarget.x = damp(this.lookTarget.x, this.lookGoal.x, 4.2, dt);
-    this.lookTarget.y = damp(this.lookTarget.y, this.lookGoal.y, 4.2, dt);
-    this.lookTarget.z = damp(this.lookTarget.z, this.lookGoal.z, 4.2, dt);
+    this.lookTarget.x = damp(this.lookTarget.x, this.lookGoal.x, 4.6, dt);
+    this.lookTarget.y = damp(this.lookTarget.y, this.lookGoal.y, 4.6, dt);
+    this.lookTarget.z = damp(this.lookTarget.z, this.lookGoal.z, 4.6, dt);
 
     const sinP = Math.sin(this.camSpherical.phi);
     this.camera.position.set(
@@ -799,22 +862,38 @@ export class SummaryConstellationScene {
     const focus = this.hoveredId ?? this.selectedId;
     const connected = this.getConnectedSet(focus);
 
+    // Update focus selection orbit ring smoothly
+    if (this.focusRing && focus && this.positions.has(focus) && this.filteredNodesSet.has(focus)) {
+      const fp = this.positions.get(focus);
+      this.focusRing.visible = true;
+      this.focusRing.position.set(fp[0], fp[1], fp[2]);
+      this.focusRing.quaternion.copy(this.camera.quaternion);
+      const targetScale = this.hoveredId === focus ? 1.05 : 0.88;
+      this.focusRingScale = damp(this.focusRingScale, targetScale, 9, dt);
+      this.focusRing.scale.setScalar(this.focusRingScale);
+      this.focusRingMat.opacity = damp(this.focusRingMat.opacity, 0.72, 10, dt);
+    } else if (this.focusRing) {
+      this.focusRingMat.opacity = damp(this.focusRingMat.opacity, 0, 10, dt);
+      if (this.focusRingMat.opacity < 0.02) this.focusRing.visible = false;
+    }
+
     // Update instanced stars & halos
     this.starMeta.forEach((m, i) => {
       const visible = this.filteredNodesSet.has(m.node.id);
       const dimmedByFocus = focus && !connected.has(m.node.id);
       const dimmedByQuery = this.queryMatchSet && !this.queryMatchSet.has(m.node.id);
       const isFocused = focus === m.node.id;
-      const emphasis = isFocused ? 1.5 : 1.0;
+      const isConnected = connected.has(m.node.id);
+      const emphasis = isFocused ? 1.55 : isConnected && focus ? 1.15 : 1.0;
       const brightness = !visible
         ? 0.0
         : dimmedByFocus || dimmedByQuery
-          ? 0.11
+          ? 0.14
           : isFocused
             ? 1.0
             : m.node.type === "module"
-              ? 0.88
-              : 0.69;
+              ? 0.92
+              : 0.76;
 
       const anim = starMotion(this.timeline, m.delay, m.isRoot, m.motion);
       this.dummyObj.position.set(m.pos[0], m.pos[1], m.pos[2]);
@@ -824,12 +903,11 @@ export class SummaryConstellationScene {
       this.dummyObj.updateMatrix();
       this.coreInstanced.setMatrixAt(i, this.dummyObj.matrix);
 
-      // Subtle silver-lavender tint on focused/module stars, pure crisp white otherwise
       const coreLevel = brightness * anim.light;
-      if (isFocused) {
-        this.tmpColor.setRGB(coreLevel * 0.92, coreLevel * 0.86, coreLevel * 1.0);
+      if (isFocused || m.node.type === "repository" || m.node.type === "module") {
+        this.tmpColor.setRGB(coreLevel * 0.9, coreLevel * 0.84, coreLevel * 1.0);
       } else {
-        this.tmpColor.setScalar(coreLevel);
+        this.tmpColor.setRGB(coreLevel * 0.96, coreLevel * 0.94, coreLevel * 1.0);
       }
       this.coreInstanced.setColorAt(i, this.tmpColor);
 
@@ -838,7 +916,7 @@ export class SummaryConstellationScene {
       this.dummyObj.updateMatrix();
       this.haloInstanced.setMatrixAt(i, this.dummyObj.matrix);
       const haloLevel = brightness * anim.haloLight;
-      this.tmpColor.setRGB(haloLevel * 0.84, haloLevel * 0.77, haloLevel * 1.0);
+      this.tmpColor.setRGB(haloLevel * 0.74, haloLevel * 0.64, haloLevel * 1.0);
       this.haloInstanced.setColorAt(i, this.tmpColor);
     });
     this.coreInstanced.instanceMatrix.needsUpdate = true;
@@ -863,12 +941,12 @@ export class SummaryConstellationScene {
       if (!this.filteredNodesSet.has(seg.source) || !this.filteredNodesSet.has(seg.target)) return;
       const from = reverse ? seg.b : seg.a;
       const to = reverse ? seg.a : seg.b;
-      const bright = focus ? (seg.source === focus || seg.target === focus ? 0.64 : 0.035) : seg.kind === "imports" ? 0.22 : 0.1;
+      const bright = focus ? (seg.source === focus || seg.target === focus ? 0.72 : 0.04) : 0.24;
 
       const hx = from[0] + (to[0] - from[0]) * progress;
       const hy = from[1] + (to[1] - from[1]) * progress;
       const hz = from[2] + (to[2] - from[2]) * progress;
-      const tailProg = Math.max(0, progress - Math.min(0.065, seg.tail / Math.max(seg.length, 0.001)));
+      const tailProg = Math.max(0, progress - Math.min(0.08, seg.tail / Math.max(seg.length, 0.001)));
 
       tPos.setXYZ(
         segIdx * 2,
@@ -878,23 +956,16 @@ export class SummaryConstellationScene {
       );
       tPos.setXYZ(segIdx * 2 + 1, hx, hy, hz);
       tCol.setXYZ(segIdx * 2, 0, 0, 0);
-      const q = light * seg.strength * Math.min(0.7, bright * 4);
-      tCol.setXYZ(segIdx * 2 + 1, q * 0.88, q * 0.8, q);
+      const q = light * seg.strength * Math.min(0.85, bright * 4);
+      tCol.setXYZ(segIdx * 2 + 1, q * 0.78, q * 0.66, q);
       pPos.setXYZ(segIdx, hx, hy, hz);
-      pStr.setX(segIdx, light * seg.strength * (focus && bright < 0.1 ? 0.15 : 0.85));
+      pStr.setX(segIdx, light * seg.strength * (focus && bright < 0.1 ? 0.16 : 0.92));
     };
 
     this.edgeSegments.forEach((seg, idx) => {
       const vis = this.filteredNodesSet.has(seg.source) && this.filteredNodesSet.has(seg.target);
-      const bright = !vis
-        ? 0
-        : focus
-          ? seg.source === focus || seg.target === focus
-            ? 0.64
-            : 0.035
-          : seg.kind === "imports"
-            ? 0.24
-            : 0.16;
+      const isDirect = focus && (seg.source === focus || seg.target === focus);
+      const bright = !vis ? 0 : focus ? (isDirect ? 0.72 : 0.045) : 0.22;
 
       const st = edgeProgress(this.timeline, seg.start, seg.duration);
       ePos.setXYZ(idx * 2, seg.a[0], seg.a[1], seg.a[2]);
@@ -905,14 +976,14 @@ export class SummaryConstellationScene {
         seg.a[2] + (seg.b[2] - seg.a[2]) * st.progress,
       );
       const c = bright * Math.min(1, st.progress * 8);
-      eCol.setXYZ(idx * 2, c, c, c);
-      eCol.setXYZ(idx * 2 + 1, c, c, c);
+      eCol.setXYZ(idx * 2, c * 0.82, c * 0.74, c);
+      eCol.setXYZ(idx * 2 + 1, c * 0.82, c * 0.74, c);
 
       if (st.light > 0) writePulse(idx, st.progress, st.light, false);
     });
 
     if (!this.reducedMotion && this.timeline >= this.totalDuration) {
-      for (const pulse of ambientPulses(this.timeline - this.totalDuration - 0.6, this.edgeSegments.length)) {
+      for (const pulse of ambientPulses(this.timeline - this.totalDuration - 0.5, this.edgeSegments.length)) {
         writePulse(pulse.index, pulse.progress, pulse.light, pulse.reverse);
       }
     }
@@ -924,27 +995,49 @@ export class SummaryConstellationScene {
     pPos.needsUpdate = true;
     pStr.needsUpdate = true;
 
-    // Projected RepoMentor star labels + collision culling + typewriter reveal
+    // Projected star labels + collision culling + branch focus leaf auto-reveal
     const placed = [];
     const vec = new THREE.Vector3();
-    for (const m of this.starMeta) {
+    const focusedNode = focus ? this.nodeMap.get(focus) : null;
+    const focusedBranch = focusedNode?.branch;
+
+    // Priority order so root & hubs always place cleanly before leaves
+    const sortedForLabels = [...this.starMeta].sort((a, b) => {
+      const rank = { repository: 0, module: 1, entry: 2, file: 3 };
+      return (rank[a.node.type] ?? 3) - (rank[b.node.type] ?? 3);
+    });
+
+    for (const m of sortedForLabels) {
       const el = this.labelEls.get(m.node.id);
       if (!el) continue;
-      if (!this.filteredNodesSet.has(m.node.id)) {
+
+      const isLeaf = m.node.type === "file";
+      const showLeaf =
+        isLeaf &&
+        (focus === m.node.id ||
+          connected.has(m.node.id) ||
+          (focusedBranch && m.node.branch === focusedBranch) ||
+          this.filterMode === "interests" ||
+          this.filterMode === "sports" ||
+          (this.queryMatchSet && this.queryMatchSet.has(m.node.id)));
+
+      if (!this.filteredNodesSet.has(m.node.id) || (isLeaf && !showLeaf)) {
         el.style.visibility = "hidden";
         el.style.opacity = "0";
+        el.style.pointerEvents = "none";
         continue;
       }
 
       vec.set(m.pos[0], m.pos[1], m.pos[2]).project(this.camera);
       const sx = (vec.x * 0.5 + 0.5) * this.width;
       const sy = (-vec.y * 0.5 + 0.5) * this.height;
-      const estW = m.node.label.length * 6;
-      const collides = placed.some((b) => Math.abs(sx - b.x) < (estW + b.w) / 2 + 6 && Math.abs(sy - b.y) < 20);
+      const estW = m.node.label.length * 6.4 + 8;
+      const collides = placed.some((b) => Math.abs(sx - b.x) < (estW + b.w) / 2 + 8 && Math.abs(sy - b.y) < 20);
       const clipped = vec.z > 1 || sx < 24 || sx > this.width - 24 || sy < 24 || sy > this.height - 28;
 
-      el.style.transform = `translate(-50%, 18px) translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px)`;
+      el.style.transform = `translate(-50%, 16px) translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px)`;
       el.style.visibility = clipped || collides ? "hidden" : "visible";
+      el.style.pointerEvents = clipped || collides ? "none" : "auto";
       if (!(clipped || collides)) placed.push({ x: sx, y: sy, w: estW });
 
       const isRoot = !m.node.parentId;
@@ -957,9 +1050,9 @@ export class SummaryConstellationScene {
 
       const alpha = smoothstep01(since, 0, 0.3);
       const dimmed =
-        (this.selectedId && this.selectedId !== m.node.id) ||
+        (focus && !connected.has(m.node.id) && m.node.branch !== focusedBranch) ||
         (this.queryMatchSet && !this.queryMatchSet.has(m.node.id));
-      el.style.opacity = String(alpha * (dimmed ? 0.28 : 1));
+      el.style.opacity = String(alpha * (dimmed ? 0.24 : 1));
       el.classList.toggle("is-active", this.selectedId === m.node.id || this.hoveredId === m.node.id);
     }
 
@@ -979,8 +1072,7 @@ export class SummaryConstellationScene {
     if (!ctx) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = "#000000";
-    ctx.fillRect(0, 0, this.width, this.height);
+    ctx.clearRect(0, 0, this.width, this.height);
 
     const v = new THREE.Vector3();
     const proj = (arr) => {
@@ -997,8 +1089,8 @@ export class SummaryConstellationScene {
       const b = proj(seg.b);
       if (a.z > 1 || b.z > 1) return;
       const rel = focus && (seg.source === focus || seg.target === focus);
-      ctx.strokeStyle = `rgba(235, 228, 255, ${rel ? 0.65 : focus ? 0.05 : seg.kind === "imports" ? 0.25 : 0.12})`;
-      ctx.lineWidth = rel ? 1.15 : 0.7;
+      ctx.strokeStyle = `rgba(196, 178, 255, ${rel ? 0.72 : focus ? 0.08 : 0.25})`;
+      ctx.lineWidth = rel ? 1.25 : 0.85;
       ctx.beginPath();
       ctx.moveTo(a.x, a.y);
       ctx.lineTo(b.x, b.y);
@@ -1010,8 +1102,8 @@ export class SummaryConstellationScene {
       const p = proj(m.pos);
       if (p.z > 1) return;
       const dim = focus && !connected.has(m.node.id);
-      const r = m.node.type === "repository" ? 4.5 : m.node.type === "module" ? 3.2 : 2.1;
-      ctx.fillStyle = `rgba(244, 240, 255, ${dim ? 0.16 : 0.9})`;
+      const r = m.node.type === "repository" ? 5 : m.node.type === "module" ? 3.6 : 2.4;
+      ctx.fillStyle = `rgba(224, 214, 255, ${dim ? 0.18 : 0.92})`;
       ctx.beginPath();
       ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
       ctx.fill();
@@ -1023,7 +1115,7 @@ export class SummaryConstellationScene {
     requestAnimationFrame(this.animate);
     if (document.hidden || !this.inView) return;
 
-    const dt = Math.min(0.05, this.clock.getDelta() || 0.016);
+    const dt = Math.min(0.035, this.clock.getDelta() || 0.016);
     this.updateFrame(dt);
 
     if (this.useFallback2D) {

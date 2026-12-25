@@ -283,7 +283,7 @@ export class MonolithScene {
       group.add(backMesh, faceMesh, rimLines);
       this.carouselGroup.add(group);
 
-      this.slabs.push({
+    this.slabs.push({
         project,
         idx,
         group,
@@ -296,27 +296,6 @@ export class MonolithScene {
         zBoost: 0,
       });
     });
-
-    // Subtle floating dust specks around the monolith arc
-    const dustCount = 90;
-    const dustPos = new Float32Array(dustCount * 3);
-    for (let i = 0; i < dustCount; i++) {
-      dustPos[i * 3] = (Math.random() - 0.5) * 16;
-      dustPos[i * 3 + 1] = (Math.random() - 0.5) * 6.5;
-      dustPos[i * 3 + 2] = (Math.random() - 0.5) * 10;
-    }
-    const dustGeo = new THREE.BufferGeometry();
-    dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
-    this.dustPoints = new THREE.Points(
-      dustGeo,
-      new THREE.PointsMaterial({
-        color: 0xb49cff,
-        size: 0.045,
-        transparent: true,
-        opacity: 0.38,
-      }),
-    );
-    this.scene.add(this.dustPoints);
   }
 
   initRenderer() {
@@ -374,6 +353,13 @@ export class MonolithScene {
     );
     observer.observe(section);
 
+    const setCursorState = (state) => {
+      if (!document.documentElement.classList.contains("has-custom-cursor")) {
+        this.canvas.style.cursor = state || "";
+      }
+      document.body.dataset.cursor3d = state || "";
+    };
+
     const onPointerDown = (e) => {
       if (e.button !== undefined && e.button !== 0) return;
       this.drag.active = true;
@@ -381,6 +367,7 @@ export class MonolithScene {
       this.drag.lastX = e.clientX;
       this.drag.distance = 0;
       this.canvas.classList.add("is-grabbing");
+      setCursorState("grabbing");
     };
 
     const onPointerMove = (e) => {
@@ -404,9 +391,29 @@ export class MonolithScene {
         const hit = this.pickSlab();
         if (hit !== this.hoveredIndex) {
           this.hoveredIndex = hit;
-          this.canvas.style.cursor = hit >= 0 ? "pointer" : "grab";
+          setCursorState(hit >= 0 ? "pointer" : "grab");
           if (hit >= 0) this.onHoverProject?.(hit);
         }
+      }
+    };
+
+    const onPointerLeave = () => {
+      if (!this.drag.active) setCursorState("");
+    };
+
+    const onWheel = (e) => {
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && Math.abs(e.deltaX) > 4) {
+        e.preventDefault();
+        this.targetOrbitAngle -= e.deltaX * 0.0025;
+        window.clearTimeout(this._wheelTimer);
+        this._wheelTimer = window.setTimeout(() => {
+          const step = (Math.PI * 2) / this.projects.length;
+          const snappedSteps = Math.round(-this.targetOrbitAngle / step);
+          this.targetOrbitAngle = -snappedSteps * step;
+          const count = this.projects.length;
+          this.activeIndex = ((snappedSteps % count) + count) % count;
+          this.onChangeIndex?.(this.activeIndex);
+        }, 140);
       }
     };
 
@@ -414,6 +421,7 @@ export class MonolithScene {
       if (!this.drag.active) return;
       this.drag.active = false;
       this.canvas.classList.remove("is-grabbing");
+      setCursorState(this.hoveredIndex >= 0 ? "pointer" : "grab");
 
       const step = (Math.PI * 2) / this.projects.length;
       if (this.drag.distance < 9) {
@@ -441,6 +449,8 @@ export class MonolithScene {
     };
 
     this.canvas.addEventListener("pointerdown", onPointerDown);
+    this.canvas.addEventListener("pointerleave", onPointerLeave);
+    this.canvas.addEventListener("wheel", onWheel, { passive: false });
     window.addEventListener("pointermove", onPointerMove);
     window.addEventListener("pointerup", onPointerUp);
     window.addEventListener("pointercancel", onPointerUp);
@@ -449,6 +459,8 @@ export class MonolithScene {
     this._cleanup = () => {
       observer.disconnect();
       this.canvas.removeEventListener("pointerdown", onPointerDown);
+      this.canvas.removeEventListener("pointerleave", onPointerLeave);
+      this.canvas.removeEventListener("wheel", onWheel);
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerup", onPointerUp);
       window.removeEventListener("pointercancel", onPointerUp);
