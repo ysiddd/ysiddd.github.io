@@ -112,7 +112,7 @@ self.onmessage = async ({data}) => {
     // Loading is timed separately from learner execution.
     runtime.globals.set('source_code', data.code)
     let validSyntax = true
-    try { runtime.runPython('ast.parse(source_code)') } catch { validSyntax = false }
+    try { runtime.runPython('ast.parse(source_code); None') } catch { validSyntax = false }
     if (validSyntax) await runtime.loadPackagesFromImports(data.code)
     const plotsEnabled = Object.hasOwn(runtime.loadedPackages, 'matplotlib')
     self.postMessage({state:'running'})
