@@ -1,0 +1,102 @@
+.career-backdrop {
+  --stadium: url("../assets/comparison-stadium.webp");
+  background: linear-gradient(180deg, #080b22ac 8%, #10203da9 53%, #08101eec 94%), var(--stadium) center 54% / cover no-repeat;
+}
+.career-nav { display: flex; gap: .35rem; align-items: center; }
+.sound-toggle { width: 40px; font-size: 1.35rem; line-height: 1; color: var(--mint); }
+.sound-toggle[aria-pressed="false"] { color: var(--dim); }
+.career { width: min(100% - 56px, 960px); align-self: center; padding-block: 1.35rem 2.5rem; }
+body[data-view="board"] .career { align-self: start; }
+.edition { color: var(--amber); font: 700 clamp(.69rem, 2.1vw, .85rem)/1.3 var(--pixel); }
+#lobby { display: grid; justify-items: center; text-align: center; }
+#lobby h1 { margin-top: .38rem; font: 700 clamp(2.85rem, 9vw, 6.1rem)/1 var(--pixel); text-shadow: 0 6px #0d1322; }
+#lobby em { color: var(--amber); font-style: normal; }
+.intro { max-width: 38ch; margin: .8rem auto 0; font-size: clamp(1rem, 2.5vw, 1.2rem); color: #e0e8f7; }
+.featured-route { display: flex; align-items: center; justify-content: center; width: min(100%, 420px); margin: clamp(1.5rem, 5vw, 3rem) auto 1.1rem; }
+.featured-route i { height: 2px; flex: auto; background: repeating-linear-gradient(90deg, #ffce8cb8 0 6px, #232b37bb 6px 10px); animation: light-up 550ms .24s ease both; }
+.featured-stop { display: grid; aspect-ratio: 1; place-items: center; width: clamp(46px, 8vw, 68px); color: var(--amber); background: #172035ee; border: 1px solid #ffd18a9f; border-radius: 7px; font: 700 clamp(.9rem, 3vw, 1.44rem)/1 var(--pixel); animation: arrive .5s ease-out both; }
+.featured-stop:nth-of-type(2) { animation-delay: .08s; }
+.featured-stop:nth-of-type(3) { animation-delay: .16s; }
+.featured-stop.mystery { border-style: dashed; color: var(--paper); animation-delay: .24s; }
+.lobby-controls { width: min(100%, 420px); display: grid; justify-items: center; gap: .75rem; padding: 1rem; background: var(--glass); border: 1px solid var(--line); border-radius: 6px; }
+.lobby-controls p { color: var(--dim); }
+.game-error { margin: 0 auto .65rem; max-width: 54ch; padding: .5rem .72rem; background: #2c1c36; border: 1px solid #98586c; border-radius: 4px; }
+.board { animation: arrive .35s ease both; }
+.board-top { display: flex; align-items: end; justify-content: space-between; gap: .65rem 1.1rem; margin-bottom: .9rem; }
+.board-top h1 { margin-top: .36rem; font: 700 clamp(1.25rem, 4.4vw, 2.65rem)/1.12 var(--pixel); text-wrap: balance; }
+.chances { text-align: right; flex: none; }
+.chances p { margin-bottom: .2rem; color: var(--dim); font-size: .82rem; }
+#track { display: flex; justify-content: flex-end; gap: .26rem; padding: 0; list-style: none; }
+#track li { display: grid; width: 28px; height: 26px; place-items: center; background: #192741; color: #c7d1e4; border: 1px solid #8ca5c979; border-radius: 4px; font-weight: 700; }
+#track li[data-turn="correct"] { color: var(--mint); border-color: #99c075; background: #293e31; }
+#track li[data-turn="wrong"] { color: var(--red); border-color: #bd7980; background: #3c2539; }
+#track li[data-turn="hint"] { color: var(--amber); border-color: #c39a63; background: #3b2f40; }
+.timeline-panel, .guess-panel { background: var(--glass); border: 1px solid var(--line); border-radius: 7px; }
+.timeline-panel { border-top: 2px solid #e2b575; padding: clamp(.7rem, 2.5vw, 1.18rem); }
+.timeline-head { display: flex; align-items: baseline; justify-content: space-between; gap: .4rem; margin-bottom: .6rem; }
+.timeline-head h2, .clue-panel h2 { font: 700 clamp(.77rem, 2.7vw, .97rem)/1.3 var(--pixel); }
+.timeline-head span { color: var(--dim); font-size: .8rem; }
+.timeline {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr)); gap: .55rem;
+  padding: 0; list-style: none; counter-reset: stint;
+}
+.stop {
+  counter-increment: stint; position: relative; min-width: 0; display: grid; grid-template-columns: 44px 1fr;
+  align-items: center; gap: .45rem; padding: .58rem .43rem; min-height: 76px;
+  background: #142038; border: 1px solid #576b8b7e; border-radius: 5px; animation: arrive .34s ease both;
+}
+.stop::before {
+  content: counter(stint, decimal-leading-zero); position: absolute; top: .14rem; right: .26rem;
+  color: #bcc9e194; font: 700 .57rem/1 var(--pixel);
+}
+.stop:nth-child(2n) { animation-delay: 45ms; }
+.stop:nth-child(3n) { animation-delay: 90ms; }
+.stop:nth-child(4n) { animation-delay: 135ms; }
+.stop h3 { font-size: .86rem; line-height: 1.14; overflow-wrap: anywhere; }
+.stop p { margin-top: .2rem; color: var(--dim); font-size: .74rem; line-height: 1.27; font-variant-numeric: tabular-nums; }
+.team-mark { display: grid; place-items: center; width: 100%; aspect-ratio: 1; }
+.team-mark img { display: block; object-fit: contain; width: 100%; height: 100%; filter: drop-shadow(0 2px 3px #070a19); }
+.logo-fallback { color: var(--amber); font: 700 .63rem/1 var(--pixel); }
+.guess-panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr); gap: .85rem; margin-top: .72rem; padding: clamp(.72rem, 2.7vw, 1.18rem); }
+.clues { display: grid; gap: .32rem; margin-top: .45rem; }
+.clues div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .08rem .5rem; padding: .28rem .42rem; border-left: 2px solid #dbb775a6; background: #1d29408f; }
+.clues dt { color: var(--dim); font-size: .82rem; }
+.clues dd { color: var(--amber); font-size: .86rem; font-weight: 700; }
+.clues div.new { animation: clue-in .48s ease-out; }
+.input-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .44rem; }
+.input-row input { width: 100%; min-height: 44px; color: var(--paper); background: #0c182e; border: 1px solid #637da4; border-radius: 5px; padding: .55rem .67rem; }
+.input-row input::placeholder { color: #becade; }
+#feedback, #share-note { color: var(--dim); font-size: .88rem; min-height: 1.4em; margin-top: .28rem; }
+#feedback[data-tone="warning"] { color: var(--amber); }
+.help-actions, .result-actions, .confirmation-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; margin-top: .4rem; }
+.plain { border: 1px solid transparent; color: var(--dim); background: none; border-radius: 4px; text-decoration: underline; text-underline-offset: .22em; }
+.plain:hover { color: var(--paper); }
+.tries { color: var(--dim); margin-top: .42rem; font-size: .82rem; }
+.result { border-left: 2px solid var(--amber); padding-left: .85rem; }
+.result[data-outcome="solved"] { border-color: var(--mint); }
+.result.revealed { animation: result-in .65s ease-out both; }
+.result h2 { font: 700 clamp(1.15rem, 3vw, 1.75rem)/1.16 var(--pixel); margin-top: .28rem; }
+#result-score { margin-top: .32rem; color: var(--dim); }
+.rules-list { padding-left: 1.18rem; }
+.rules-list li { margin-block: .45rem; }
+#history-list { display: grid; gap: .4rem; padding: 0; list-style: none; max-height: 50dvh; overflow: auto; }
+#history-list button { width: 100%; justify-content: space-between; }
+#history-list strong { color: var(--amber); }
+@keyframes arrive { from { opacity: 0; translate: 0 10px; } to { opacity: 1; translate: 0; } }
+@keyframes light-up { from { opacity: .1; } to { opacity: 1; } }
+@keyframes clue-in { from { opacity: .25; translate: -9px 0; background: #6b523e; } to { opacity: 1; translate: 0; } }
+@keyframes result-in { from { opacity: .35; translate: 0 8px; } 70% { background: #e7ba6424; } to { opacity: 1; translate: 0; } }
+@media (max-width: 630px) {
+  .career-backdrop { --stadium: url("../assets/comparison-stadium-portrait.webp"); }
+  .career { width: calc(100% - 26px); padding-block: .7rem 1.1rem; }
+  .timeline { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .36rem; }
+  .stop { grid-template-columns: 33px minmax(0, 1fr); padding: .45rem .33rem; min-height: 67px; }
+  .stop h3 { font-size: .78rem; }
+  .guess-panel { grid-template-columns: 1fr; gap: .72rem; }
+}
+@media (max-width: 370px) {
+  .board-top { align-items: start; flex-direction: column; }
+  .chances { display: flex; gap: .36rem; align-items: center; }
+  .chances p { margin: 0; }
+  .foot { flex-wrap: wrap; }
+}
