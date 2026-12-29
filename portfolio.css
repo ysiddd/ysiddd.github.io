@@ -1754,6 +1754,35 @@ body.is-scrolled .scroll-cue {
   display: block;
 }
 
+.preview-media-img--contain {
+  object-fit: contain;
+  background: #faf9f5;
+  color: #1a1826;
+}
+
+.preview-arcade-stage {
+  height: clamp(120px, 19vh, 168px);
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(240px circle at 50% 45%, rgba(180, 156, 255, 0.16), transparent 72%),
+    #06050d;
+  border-bottom: 1px solid var(--line);
+}
+
+.preview-arcade-glyph {
+  padding: 0.65rem 1.4rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: rgba(180, 156, 255, 0.08);
+  font-family: var(--font-mono);
+  font-size: clamp(1.35rem, 3vw, 2rem);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--lavender-bright);
+  box-shadow: 0 0 36px rgba(180, 156, 255, 0.16);
+}
+
 .preview-caption-bar {
   display: flex;
   align-items: center;

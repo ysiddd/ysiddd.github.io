@@ -1,12 +1,21 @@
-import { PROJECTS, ABOUT_DATA, CONTACT_DATA, CONSTELLATION_GRAPH, QUICK_ROUTES } from "./src/portfolio-data.js?v=20261225c";
-import { SoundEngine } from "./src/sound-engine.js?v=20261225c";
-import { AmbientCosmos } from "./src/ambient-cosmos.js?v=20261225c";
-import { HeroScene } from "./src/hero-scene.js?v=20261225c";
-import { MonolithScene } from "./src/monolith-scene.js?v=20261225c";
-import { SummaryConstellationScene } from "./src/summary-constellation.js?v=20261225c";
+import { PROJECTS, ABOUT_DATA, CONTACT_DATA, CONSTELLATION_GRAPH, QUICK_ROUTES } from "./src/portfolio-data.js?v=20261229b";
+import { SoundEngine } from "./src/sound-engine.js?v=20261229b";
+import { AmbientCosmos } from "./src/ambient-cosmos.js?v=20261229b";
+import { HeroScene } from "./src/hero-scene.js?v=20261229b";
+import { MonolithScene } from "./src/monolith-scene.js?v=20261229b";
+import { SummaryConstellationScene } from "./src/summary-constellation.js?v=20261229b";
 
 // Preserve legacy Crickillion redirect query behavior
-const legacyPlayGames = new Set(["daily-over", "higher-or-lower", "career-path"]);
+const legacyPlayGames = new Set([
+  "daily-over",
+  "higher-or-lower",
+  "career-path",
+  "cross-crease",
+  "honour-roll",
+  "match-xi",
+  "stat-chase",
+  "false-appeal",
+]);
 const initialParams = new URLSearchParams(window.location.search);
 if (legacyPlayGames.has(initialParams.get("play"))) {
   window.location.replace(`./crickillion/${window.location.search}${window.location.hash}`);
@@ -275,19 +284,44 @@ function buildModalPreview(project) {
       cap.append(left, a);
       body.append(wrap, w, cap);
     } else if (project.previewType === "crickillion" || project.previewType === "campus") {
-      const wrap = el("div", "preview-media-wrap");
-      const img = el("img", "preview-media-img");
-      img.src = item.img;
-      img.alt = `${project.name} — ${item.label}`;
-      wrap.append(img);
+      if (item.img) {
+        const wrap = el("div", "preview-media-wrap");
+        const img = el("img", "preview-media-img");
+        img.src = item.img;
+        img.alt = `${project.name} — ${item.label}`;
+        wrap.append(img);
+        body.append(wrap);
+      } else {
+        const stageBox = el("div", "preview-arcade-stage");
+        stageBox.append(el("span", "preview-arcade-glyph", item.glyph || "IPL"));
+        body.append(stageBox);
+      }
 
       const cap = el("div", "preview-caption-bar");
       const left = el("span");
       left.append(el("strong", "", item.title || item.label), document.createTextNode(` · ${item.note}`));
-      const a = el("a", "preview-mini-link", "launch view ↗");
+      const a = el("a", "preview-mini-link", "play game ↗");
       a.href = item.href;
+      if (project.previewType === "campus") a.textContent = "launch view ↗";
       cap.append(left, a);
-      body.append(wrap, cap);
+      body.append(cap);
+    } else if (project.previewType === "foundry") {
+      const wrap = el("div", "preview-media-wrap preview-media-wrap--compact");
+      const img = el("img", "preview-media-img preview-media-img--contain");
+      img.src = project.image;
+      img.alt = "Foundry classroom lost and found workspace";
+      wrap.append(img);
+
+      const w = el("div", "preview-widget");
+      w.append(el("p", "pm-summary", item.note));
+      const cap = el("div", "preview-caption-bar");
+      cap.style.padding = "0";
+      cap.style.borderTop = "0";
+      const a = el("a", "preview-mini-link", "try sample class ↗");
+      a.href = project.primaryHref;
+      cap.append(el("strong", "", item.title), a);
+      w.append(cap);
+      body.append(wrap, w);
     } else if (project.previewType === "farecheck") {
       const w = el("div", "preview-widget");
       const row = el("div", "fare-meter-row");
@@ -639,31 +673,40 @@ if (cCanvas && cLabels) {
   renderNavigator("");
 }
 
+function updateConstellationStats(stats) {
+  if (!stats || !cNodeCountEl || !cEdgeCountEl || !cMetaSubEl) return;
+  const shownNodes = stats.hasQuery ? stats.matchCount : stats.nodesCount;
+  cNodeCountEl.textContent = String(shownNodes).padStart(2, "0");
+  cEdgeCountEl.textContent = String(stats.edgesCount).padStart(2, "0");
+  const labelMap = {
+    all: "ALL NODES",
+    hubs: "4 BRANCH HUBS",
+    builds: "BUILDS BRANCH",
+    interests: "INTERESTS BRANCH",
+    sports: "SPORTS BRANCH",
+  };
+  if (stats.hasQuery) {
+    cMetaSubEl.innerHTML = `${labelMap[cCurrentFilter] || "FILTERED"} <span>/</span> ${stats.matchCount} ${stats.matchCount === 1 ? "MATCH" : "MATCHES"}`;
+  } else {
+    cMetaSubEl.innerHTML = `${labelMap[cCurrentFilter] || "FILTERED"} <span>/</span> ${stats.edgesCount} LINKS`;
+  }
+}
+
 cFilterBtns.forEach((btn) => {
   btn.addEventListener("click", () => {
     sound.playTick();
     cCurrentFilter = btn.dataset.cFilter || "all";
     cFilterBtns.forEach((b) => b.setAttribute("aria-selected", String(b === btn)));
     const stats = constellationScene?.setFilter({ mode: cCurrentFilter, query: cSearchInput?.value || "" });
-    if (stats && cNodeCountEl && cEdgeCountEl && cMetaSubEl) {
-      cNodeCountEl.textContent = String(stats.nodesCount).padStart(2, "0");
-      cEdgeCountEl.textContent = String(stats.edgesCount).padStart(2, "0");
-      const labelMap = {
-        all: "ALL NODES",
-        hubs: "4 BRANCH HUBS",
-        builds: "BUILDS BRANCH",
-        interests: "INTERESTS BRANCH",
-        sports: "SPORTS BRANCH",
-      };
-      cMetaSubEl.innerHTML = `${labelMap[cCurrentFilter] || "FILTERED"} <span>/</span> ${stats.edgesCount} LINKS`;
-    }
+    updateConstellationStats(stats);
     renderNavigator(cSearchInput?.value || "");
   });
 });
 
 cSearchInput?.addEventListener("input", (e) => {
   const q = e.target.value;
-  constellationScene?.setFilter({ mode: cCurrentFilter, query: q });
+  const stats = constellationScene?.setFilter({ mode: cCurrentFilter, query: q });
+  updateConstellationStats(stats);
   renderNavigator(q);
 });
 

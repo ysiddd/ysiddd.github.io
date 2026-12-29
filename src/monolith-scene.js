@@ -100,6 +100,26 @@ function drawProceduralArtwork(ctx, w, h, project) {
     ctx.strokeStyle = "rgba(180, 156, 255, 0.4)";
     ctx.lineWidth = 1.5;
     ctx.strokeRect(x0 - 20, h * 0.27, barW + 40, h * 0.48);
+  } else if (project.id === "foundry") {
+    // Minimal QR label + matching signal rings schematic
+    const cx = w * 0.5;
+    const cy = h * 0.47;
+    ctx.strokeStyle = "rgba(180, 156, 255, 0.2)";
+    ctx.lineWidth = 1.5;
+    [58, 102, 148].forEach((r) => {
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.stroke();
+    });
+    ctx.strokeStyle = "#b49cff";
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(cx - 34, cy - 34, 68, 68);
+    ctx.fillStyle = "rgba(220, 209, 255, 0.85)";
+    [[cx - 20, cy - 20], [cx + 8, cy - 20], [cx - 20, cy + 8]].forEach(([rx, ry]) => {
+      ctx.fillRect(rx, ry, 14, 14);
+    });
+    ctx.fillStyle = "#b49cff";
+    ctx.fillRect(cx + 8, cy + 8, 14, 14);
   }
   ctx.restore();
 }
@@ -130,12 +150,17 @@ function createMonolithTexture(project) {
       const dw = img.width * scale;
       const dh = img.height * scale;
       ctx.save();
-      ctx.globalAlpha = 0.78;
+      ctx.globalAlpha = project.id === "foundry" ? 0.56 : 0.78;
       ctx.drawImage(img, (w - dw) * 0.5, (h - dh) * 0.44, dw, dh);
       // Lavender atmospheric glaze + dark fade toward top & bottom plates
       ctx.globalCompositeOperation = "color";
-      ctx.fillStyle = "rgba(155, 130, 245, 0.42)";
+      ctx.fillStyle = "rgba(155, 130, 245, 0.48)";
       ctx.fillRect(0, 0, w, h);
+      if (project.id === "foundry") {
+        ctx.globalCompositeOperation = "source-over";
+        ctx.fillStyle = "rgba(10, 8, 18, 0.34)";
+        ctx.fillRect(0, 0, w, h);
+      }
       ctx.restore();
     } else {
       drawProceduralArtwork(ctx, w, h, project);
@@ -552,8 +577,8 @@ export class MonolithScene {
 
     const count = this.projects.length;
     const step = (Math.PI * 2) / count;
-    const radiusX = this.width < 600 ? 4.0 : 5.2;
-    const radiusZ = this.width < 600 ? 3.2 : 4.0;
+    const radiusX = this.width < 600 ? 4.2 : 5.65;
+    const radiusZ = this.width < 600 ? 3.4 : 4.35;
 
     this.slabs.forEach((s, i) => {
       const a = i * step + this.orbitAngle;

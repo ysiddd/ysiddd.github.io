@@ -201,7 +201,7 @@ function computeLayout(nodes) {
       .filter((n) => n.parentId === mod.id)
       .sort((a, b) => a.id.localeCompare(b.id));
 
-    const leafRadius = children.length >= 6 ? 1.52 : children.length === 5 ? 1.38 : 1.24;
+    const leafRadius = children.length >= 7 ? 1.66 : children.length >= 6 ? 1.52 : children.length === 5 ? 1.38 : 1.24;
     children.forEach((child, cIdx) => {
       const worldPt = computeOutwardLeafSphere(hubVec, cIdx, children.length, leafRadius);
       pos.set(child.id, [worldPt.x, worldPt.y, worldPt.z]);
@@ -757,6 +757,8 @@ export class SummaryConstellationScene {
     return {
       nodesCount: visibleByMode.length,
       edgesCount: this.edges.filter((e) => this.filteredNodesSet.has(e.source) && this.filteredNodesSet.has(e.target)).length,
+      matchCount: this.queryMatchSet ? this.queryMatchSet.size : visibleByMode.length,
+      hasQuery: Boolean(this.queryMatchSet),
     };
   }
 
