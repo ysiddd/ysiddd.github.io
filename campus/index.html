@@ -2,10 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'sha256-1E7cMZFsz/xb7g1qfZXXvz9Sng9pvONZvDoQaioWZGQ=' 'sha256-x3QqT/dN6xE1Nda4Ea3Jt8QUSK7FhLEq0jOWFgPSgN8='; style-src 'unsafe-inline'; img-src 'self' data:; font-src data:; connect-src https://vit-pune-campus-clubs.crickillion.workers.dev; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#e4edeb">
-<title>VIT Pune · Bibwewadi campus in 3D</title>
-<meta name="description" content="Explore a student-built 3D map of VIT Pune’s Bibwewadi campus. View Main Lawn, Boat Club, canteens, library and entrances from above.">
+<title>VIT Pune · Campus map, clubs &amp; events</title>
+<meta name="description" content="Explore a student-built 3D map of VIT Pune’s Bibwewadi campus. Find club events, recruitment forms and deadlines by venue.">
 <meta property="og:image" content="https://ysidd.xyz/campus/r3/turn00-h.webp">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%23143b39'/%3E%3Cpath d='M6 10L20 33 34 10H29L20 25 11 10Z' fill='%23ffd27c'/%3E%3C/svg%3E">
 <script>
@@ -188,6 +189,174 @@ h2{margin:0;font-size:22px;letter-spacing:-.03em}
  .tag span{padding:4px 6px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* The campus owns the viewport. The noticeboard docks beside it on wide displays. */
+:root{--board-w:min(465px,max(400px,33vw));--hub-tone:#126354;--hub-surface:#edf4f0;--hub-note:#835112;--hub-tint:#fff2d6;--hub-issue:#9c3f23;--hub-rule:#c2d3cf;--hub-pad:25px}
+:root[data-theme=dark]{--hub-tone:#9ee1c6;--hub-surface:#263c3e;--hub-note:#ffda87;--hub-tint:#493a23;--hub-issue:#ffae92;--hub-rule:#4d6966}
+#campus-board,#board-launch{background:var(--paper);color:var(--ink);position:fixed;right:0;z-index:6;font-size:15px;line-height:1.5;letter-spacing:-.008em}
+#campus-board{top:0;height:100dvh;width:var(--board-w);display:flex;flex-direction:column;box-shadow:-7px 0 24px #1736340b}
+#campus-board :is(button,a):focus-visible,#board-launch button:focus-visible{outline-offset:-2px}
+#campus-board :is(h1,h2,h3,p){margin:0;overflow-wrap:anywhere}
+#campus-board svg,#board-launch svg{display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;width:19px;height:19px}
+#campus-board button,#board-launch button{line-height:1.3;letter-spacing:inherit}
+.board-head,.board-tabs,#board-launch,.b-row,.b-title,.b-group,.b-actions,.b-inline,.b-nav,.b-details,.b-intro,#studio-link,.b-footer,.b-tag{display:flex;align-items:center}
+.board-head{gap:10px;justify-content:space-between;padding:env(safe-area-inset-top) 14px 0 19px;border-bottom:1px solid var(--divider)}
+.board-tabs{gap:6px;flex:1}
+.board-tabs button{flex:1;gap:7px;font-size:14px;min-height:76px;font-weight:700;position:relative;color:var(--dim);border-radius:0}
+.board-tabs button[aria-pressed=true]{color:var(--hub-tone)}
+.board-tabs button[aria-pressed=true]:after{position:absolute;content:"";background:var(--hub-tone);height:3px;border-radius:4px 4px 0 0;inset:auto 4px -1px 4px}
+.board-tabs .b-count,#board-launch .b-count{font-size:12px;color:var(--hub-note);background:var(--hub-tint);border-radius:10px;padding:2px 5px}
+#close-board{border-radius:50%;color:var(--dim)}
+#board-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:26px var(--hub-pad) 22px;scrollbar-width:thin;scrollbar-gutter:stable;outline:none}
+#board-content{min-width:0}
+#campus-board h1{font-size:30px;font-weight:700;letter-spacing:-.037em;line-height:1.15;text-wrap:balance}
+#campus-board h1:focus{outline:none}
+#campus-board h2{font-size:18px;line-height:1.3;letter-spacing:-.025em}
+#campus-board h3{font-size:16px;line-height:1.35;letter-spacing:-.015em}
+#campus-board p{color:var(--dim);font-size:14px;line-height:1.55;margin-top:6px}
+#campus-board small,.b-muted{color:var(--dim);font-size:13px;line-height:1.45;font-weight:500;display:block}
+.b-title,.b-group,.b-nav,.b-footer{justify-content:space-between;gap:10px}
+.b-title{align-items:flex-start}
+.b-title>div{min-width:0}
+.b-title>button{color:var(--dim);flex:none;margin:-2px -10px 0 0}
+.b-title small{margin-top:7px}
+#campus-board .b-group{margin:22px 0 6px;min-height:44px}
+.b-group button{color:var(--hub-tone);font-size:14px;gap:5px;padding:0 5px}
+.b-intro{margin-top:22px;gap:14px;background:var(--hub-surface);padding:18px;border-radius:15px;align-items:flex-start}
+.b-intro>svg{margin-top:1px;color:var(--hub-tone);width:23px!important;height:23px!important}
+#campus-board .b-intro p{margin-top:5px}
+#campus-board .b-intro a,.b-inline{width:fit-content;font-size:14px;gap:6px;color:var(--hub-tone)}
+#campus-board .b-intro a{margin-top:12px;display:inline-flex;align-items:center}
+#campus-board .b-intro a svg,#studio-link svg{width:16px;height:16px}
+#campus-board .b-intro .b-inline{margin-top:7px}
+#campus-board .b-row{width:100%;justify-content:flex-start;text-align:left;gap:14px;min-width:0;padding:13px 0;border-radius:0;line-height:1.4}
+.b-row+.b-row,.b-post+.b-post,.b-club+.b-club{border-top:1px solid var(--divider)}
+.b-row img{width:76px;height:54px;object-fit:cover;border-radius:10px;background:var(--preview);flex:none}
+.b-row>span{flex:1}
+#campus-board .b-row small{margin-top:3px}
+#campus-board .b-row>svg{color:var(--dim);width:17px}
+#studio-link{border-top:1px solid var(--divider);padding:9px var(--hub-pad) max(10px,env(safe-area-inset-bottom));font-size:13px;justify-content:space-between;gap:10px;flex:none}
+#studio-link a{display:inline-flex;align-items:center;gap:6px;min-height:44px;text-decoration:none;color:var(--hub-tone);line-height:1.35}
+#studio-link a:last-child{font-size:14px}
+#board-launch{right:var(--x);bottom:var(--bottom);border-radius:15px;box-shadow:var(--lift);padding:4px}
+#board-launch button{padding:0 12px;gap:6px;font-size:14px}
+body.board-open #board-launch{display:none}
+.b-search,.b-filter select,.b-filter input,.b-details select{background:var(--paper);border:1px solid var(--hub-rule);border-radius:11px;min-height:45px;font:inherit;color:inherit;width:100%;padding:8px 11px;min-width:0}
+.b-search{display:flex;align-items:center;gap:10px;margin-top:21px;color:var(--dim)}
+.b-search:focus-within{outline:2px solid var(--focus);outline-offset:1px}
+.b-search input{flex:1;background:transparent;border:0;min-width:0;font:inherit;font-size:16px;color:var(--ink);outline:0}
+.b-search input::placeholder{color:var(--dim)}
+.b-filter{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:14px;margin:11px 0 14px}
+.b-filter>button,.b-filter>select:only-child{grid-column:1 / -1}
+.b-filter button{min-height:40px;font-size:14px;background:var(--hub-surface);justify-content:flex-start;padding:8px 12px;gap:8px}
+#campus-board .b-filter button svg:last-child{margin-left:auto;width:16px}
+.b-filter.single{grid-template-columns:1fr}
+#campus-board .b-nav{margin:-10px 0 12px}
+.b-nav button,.b-soft{color:var(--hub-tone);font-size:14px}
+.b-nav button:first-child{justify-content:flex-start}
+.b-nav span{font-size:13px;color:var(--dim)}
+.b-post,.b-club{padding:17px 0;position:relative;display:flex;gap:8px;align-items:flex-start}
+.b-post>button:first-child,.b-club>button:first-child{flex:1;min-width:0;text-align:left;align-items:flex-start;justify-content:flex-start;gap:6px;flex-direction:column;overflow-wrap:anywhere}
+.b-post>button:first-child{gap:7px}
+.b-post>button:last-child{color:var(--hub-tone);margin-right:-5px}
+.b-post strong,.b-club strong{font-size:17px;letter-spacing:-.02em;line-height:1.35}
+.b-post time,.b-tag{font-size:13px;font-weight:700;line-height:1.45;gap:7px;flex-wrap:wrap;color:var(--hub-tone)}
+.b-tag em{font-style:normal;padding:2px 7px;border-radius:6px;background:var(--hub-surface)}
+#campus-board .b-tag .soon,.b-warning{color:var(--hub-note);background:var(--hub-tint);padding:3px 8px;border-radius:6px;font-size:13px;font-weight:700}
+#campus-board .b-warning{display:block;padding:10px 12px;line-height:1.5;margin:12px 0}
+#campus-board .b-issue{color:var(--hub-issue)}
+#campus-board .b-post small{font-size:13px}
+.b-club .b-bio{line-height:1.5;font-weight:500;font-size:14px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#campus-board .b-primary,#campus-board .b-soft{border-radius:12px;padding:10px 15px;font-size:14px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px}
+#campus-board .b-primary{background:var(--active);color:var(--on-active)}
+#campus-board .b-soft,.b-cover{background:var(--hub-surface)}
+#campus-board [aria-pressed=true].b-soft,#campus-board .marked{background:var(--hub-tint);color:var(--hub-note)}
+#campus-board .marked svg{fill:var(--gold);stroke:#705115}
+#campus-board .b-actions{margin:16px 0 14px;gap:9px;flex-wrap:wrap}
+#campus-board .b-details{align-items:stretch;flex-direction:column;gap:12px;margin:20px 0}
+.b-details label,.b-details summary{font-size:14px;font-weight:700}
+.b-details summary{cursor:pointer;min-height:42px;padding:10px 0}
+.b-details summary:focus-visible{outline:2px solid var(--focus)}
+.b-details select{display:block;margin:8px 0 10px;font-size:16px}
+.b-cover{display:block;width:100%;aspect-ratio:2.35;object-fit:cover;border-radius:14px;margin-bottom:16px}
+#campus-board .b-copy{color:var(--ink);font-size:15px;white-space:pre-line;margin:19px 0;overflow-wrap:anywhere}
+.b-line{display:flex;align-items:flex-start;gap:10px;font-size:14px;overflow-wrap:anywhere}
+.b-line svg{color:var(--hub-tone);margin-top:1px}
+#campus-board .b-line button{min-height:0;text-align:left;justify-content:flex-start;text-decoration:underline;text-underline-offset:4px;font-size:14px;color:var(--hub-tone)}
+.b-footer{padding:16px 0 0;border-top:1px solid var(--divider);font-size:13px;color:var(--dim);margin-top:18px;align-items:flex-start}
+#board-message{background:var(--hub-surface);color:var(--ink);padding:13px 15px;border-radius:10px;overflow-wrap:anywhere;margin-bottom:17px;font-size:14px}
+#board-message input{width:100%;background:var(--paper);border:1px solid var(--divider);color:var(--ink);padding:10px;border-radius:10px;font:inherit;margin-top:10px}
+.b-results{margin-top:10px}
+#campus-board .b-more{width:100%;margin-top:12px}
+#campus-board .b-loading{margin-top:24px;height:80px;border-radius:14px;background:var(--hub-surface);display:flex;align-items:center;gap:12px;padding:0 20px;color:var(--dim)}
+.tag.has-posts span{background:var(--active);color:var(--on-active)}
+.tag span b{background:var(--gold);color:#143b39;padding:1px 5px;border-radius:6px;margin-left:6px;font-size:11px;line-height:1}
+.tag.has-posts i:after{background:var(--gold)}
+@media(hover:hover){
+ .board-tabs button:hover,#close-board:hover,#board-launch button:hover,.b-title button:hover,.b-post>button:last-child:hover,#campus-board .b-soft:hover{background:var(--hover)}
+ #campus-board .b-row:hover,.b-post>button:first-child:hover strong,.b-club>button:first-child:hover strong,.b-inline:hover,#studio-link a:hover{color:var(--hub-tone);text-decoration:underline;text-underline-offset:4px}
+ #campus-board .b-primary:hover{background:var(--green)}
+}
+@media(min-width:1080px) and (min-height:580px){
+ body.board-open{width:calc(100% - var(--board-w))}
+}
+@media(max-width:1079px),(max-height:579px){
+ #campus-board{width:100%}
+ #board-scroll{padding-top:22px}
+ #board-content,#board-message{max-width:620px;margin-inline:auto}
+ .board-tabs button{min-height:62px}
+ #board-launch{right:50%;transform:translateX(50%);bottom:max(8px,env(safe-area-inset-bottom));width:min(400px,calc(100vw - 28px))}
+ #board-launch button{flex:1;min-width:0;white-space:nowrap;padding:0 6px}
+ :root{--hub-pad:20px}
+}
+@media(max-width:1079px) and (min-height:525px){
+ body{--bottom:calc(72px + env(safe-area-inset-bottom))}
+}
+@media(max-width:540px){
+ .board-head{padding-inline:8px;gap:2px}
+ .board-tabs{gap:0}
+ .board-tabs button{gap:6px;font-size:14px}
+ #campus-board h1{font-size:27px}
+ #board-launch button{font-size:14px}
+}
+@media(max-height:524px){
+ #board-launch{bottom:var(--bottom);left:var(--x);right:auto;transform:none;width:118px;flex-direction:column;align-items:stretch}
+ #board-launch button{font-size:13px}
+ #board-launch button svg{display:block;width:16px;height:16px}
+ .board-tabs button{min-height:48px}
+ #studio-link{padding-block:0}
+}
+@media(max-height:524px) and (max-width:655px){
+ #board-launch{top:auto;bottom:var(--bottom);left:auto;right:5px;transform:none;width:60px;background:var(--paper)}
+ #board-launch button:not(:first-child){display:none}
+ #board-launch button:first-child{font-size:0;gap:0}
+ #board-launch button:first-child svg{display:block}
+ footer{left:calc(50% - 28px);width:calc(100vw - 104px);max-width:330px}
+}
+@media(max-width:365px){
+ :root{--hub-pad:16px}
+ #board-launch button{font-size:13px}
+ #board-launch button svg,.board-tabs button svg{width:16px;height:16px}
+ .board-tabs button{gap:4px;font-size:13px}
+ .b-row img{width:63px}
+ .b-filter{grid-template-columns:1fr}
+ .b-intro{padding:14px;gap:10px}
+}
+@media(max-height:579px) and (min-height:525px){body{--bottom:calc(72px + env(safe-area-inset-bottom))}}
+
+@media(max-width:760px) and (min-height:525px) and (max-height:630px){#context{display:none}#tools{bottom:calc(var(--bottom) + 80px)}}
+
+@media(min-width:1080px) and (min-height:580px){
+ #board-launch{padding:3px}#board-launch button{padding:0 10px;font-size:13px}
+}
+@media(min-width:656px) and (max-height:524px){
+ #board-launch button{justify-content:flex-start;padding:0 6px}
+}
+@media(max-width:655px) and (max-height:524px){
+ #board-launch button:first-child{min-height:44px}
+}
+#campus-board .b-filter>select:nth-child(3){grid-column:1/-1}
+.b-task{margin:12px 0 20px}.b-task small{margin-top:8px}
+#campus-board .b-task button{font-size:14px}
 </style>
 </head>
 <body data-ready="false">
@@ -250,6 +419,19 @@ h2{margin:0;font-size:22px;letter-spacing:-.03em}
 <div class="heading"><h2 id="places-title">Explore campus</h2><button class="close" aria-label="Close places"><svg><use href="#cross"/></svg></button></div>
 <div id="grid"></div>
 </dialog>
+<aside id="campus-board" hidden aria-label="Campus clubs and events">
+  <div class="board-head">
+    <div role="group" aria-label="Club dashboard" class="board-tabs" id="desk-tabs"></div>
+    <button type="button" id="close-board" title="Full map" aria-label="Return to full map"><svg aria-hidden="true"><use href="#cross"/></svg></button>
+  </div>
+  <div id="board-scroll" tabindex="-1">
+    <div id="board-message" role="status" hidden></div>
+    <div id="board-content"></div>
+  </div>
+  <div id="studio-link"></div>
+</aside>
+<div id="board-launch" aria-label="Student navigation" role="group"></div>
+<div class="sr-only" id="board-status" role="status"></div>
 <noscript>Enable JavaScript to explore the map.</noscript>
 <script>const cameras={"turn00":{"w":2120,"h":1826,"pins":{"lawn":[41.7,37.157],"gallery":[26.433,22.996],"library":[75.084,52.47],"canteen-2":[71.359,76.961],"reading-hall":[70.55,30.313],"well":[36.866,43.854],"parking":[64.501,63.196],"building-3":[44.639,63.139],"garden-arch":[24.992,50.361],"canteen-1":[64.766,25.239],"tower":[52.561,69.959],"welcome-hall":[50.004,18.055],"staff-lane":[21.578,67.617],"shops":[57.014,78.094],"entrance":[22.702,83.172]},"angle":-36.0},"turn01":{"w":2120,"h":1790,"pins":{"lawn":[51.001,35.857],"gallery":[37.965,18.094],"library":[76.906,58.151],"canteen-2":[66.076,82.059],"reading-hall":[78.604,34.804],"well":[43.829,41.534],"parking":[64.459,66.832],"building-3":[42.505,62.286],"garden-arch":[29.006,45.436],"canteen-1":[76.816,28.711],"tower":[48.073,70.827],"welcome-hall":[63.579,18.235],"staff-lane":[19.531,61.998],"shops":[51.962,80.181],"entrance":[16.939,78.018]},"angle":-21.0},"turn02":{"w":2120,"h":1656,"pins":{"lawn":[54.96,33.142],"gallery":[45.563,11.844],"library":[70.608,61.386],"canteen-2":[53.881,83.489],"reading-hall":[78.326,37.815],"well":[46.241,37.328],"parking":[57.658,67.666],"building-3":[36.004,57.912],"garden-arch":[30.092,37.927],"canteen-1":[80.71,31.456],"tower":[38.624,67.856],"welcome-hall":[70.429,17.728],"staff-lane":[15.611,52.685],"shops":[41.53,78.503],"entrance":[9.602,68.617]},"angle":-6.0},"turn03":{"w":2120,"h":1538,"pins":{"lawn":[60.754,30.958],"gallery":[55.554,7.21],"library":[65.478,62.56],"canteen-2":[44.635,80.816],"reading-hall":[78.184,40.713],"well":[51.318,33.077],"parking":[53.145,65.98],"building-3":[33.597,50.921],"garden-arch":[35.286,29.795],"canteen-1":[84.275,35.184],"tower":[33.235,61.453],"welcome-hall":[77.626,18.967],"staff-lane":[17.336,41.092],"shops":[34.976,73.006],"entrance":[8.632,55.75]},"angle":9.0},"turn04":{"w":2120,"h":1450,"pins":{"lawn":[63.549,33.443],"gallery":[62.601,9.588],"library":[58.158,64.049],"canteen-2":[35.938,76.383],"reading-hall":[73.885,46.388],"well":[54.499,33.181],"parking":[47.696,64.518],"building-3":[32.101,45.466],"garden-arch":[40.295,26.192],"canteen-1":[82.581,42.885],"tower":[29.155,55.283],"welcome-hall":[79.842,25.948],"staff-lane":[21.224,32.518],"shops":[29.684,66.801],"entrance":[11.087,44.399]},"angle":24.0},"turn05":{"w":2120,"h":1354,"pins":{"lawn":[64.043,37.052],"gallery":[66.846,12.943],"library":[49.971,65.626],"canteen-2":[27.252,72.055],"reading-hall":[67.84,52.201],"well":[55.619,34.386],"parking":[41.478,63.508],"building-3":[29.839,40.311],"garden-arch":[43.466,23.631],"canteen-1":[78.54,51.292],"tower":[24.727,49.229],"welcome-hall":[79.311,33.725],"staff-lane":[24.022,24.803],"shops":[24.178,60.993],"entrance":[12.952,34.028]},"angle":39.0},"turn06":{"w":2120,"h":1362,"pins":{"lawn":[64.526,43.61],"gallery":[70.989,20.399],"library":[41.98,67.503],"canteen-2":[18.775,67.551],"reading-hall":[61.94,59.196],"well":[56.711,38.603],"parking":[35.409,63.217],"building-3":[27.633,36.879],"garden-arch":[46.561,24.51],"canteen-1":[74.595,61.57],"tower":[20.405,44.206],"welcome-hall":[78.792,44.403],"staff-lane":[26.752,20.155],"shops":[18.804,55.866],"entrance":[14.772,26.279]},"angle":54.0},"turn07":{"w":2120,"h":1398,"pins":{"lawn":[66.53,51.779],"gallery":[76.641,30.313],"library":[35.881,68.845],"canteen-2":[13.189,62.483],"reading-hall":[57.199,66.098],"well":[59.72,44.606],"parking":[31.67,62.943],"building-3":[28.392,34.415],"garden-arch":[52.176,27.696],"canteen-1":[71.391,72.272],"tower":[19.213,39.632],"welcome-hall":[79.082,56.342],"staff-lane":[32.86,17.772],"shops":[16.553,50.98],"entrance":[20.436,20.636]},"angle":69.0},"turn08":{"w":2120,"h":1538,"pins":{"lawn":[70.086,55.748],"gallery":[83.676,37.95],"library":[32.202,63.561],"canteen-2":[11.454,51.828],"reading-hall":[53.755,66.379],"well":[64.814,47.241],"parking":[30.892,57.12],"building-3":[32.856,29.267],"garden-arch":[60.647,29.332],"canteen-1":[68.814,76.103],"tower":[22.042,31.776],"welcome-hall":[79.96,63.052],"staff-lane":[43.048,14.981],"shops":[18.355,41.973],"entrance":[30.877,14.611]},"angle":84.0},"turn09":{"w":2120,"h":1608,"pins":{"lawn":[72.499,59.934],"gallery":[88.518,45.866],"library":[30.563,58.065],"canteen-2":[14.123,41.953],"reading-hall":[50.133,65.816],"well":[69.474,50.503],"parking":[32.593,51.764],"building-3":[40.144,25.309],"garden-arch":[69.471,32.252],"canteen-1":[64.582,79.005],"tower":[28.651,25.108],"welcome-hall":[78.385,69.076],"staff-lane":[55.602,14.236],"shops":[24.212,34.231],"entrance":[44.977,11.121]},"angle":99.0},"turn10":{"w":2120,"h":1672,"pins":{"lawn":[69.375,62.345],"gallery":[85.682,52.889],"library":[28.999,51.397],"canteen-2":[19.071,33.483],"reading-hall":[43.964,62.458],"well":[69.005,53.205],"parking":[34.101,46.345],"building-3":[46.233,23.968],"garden-arch":[73.171,36.715],"canteen-1":[55.869,77.662],"tower":[35.598,21.306],"welcome-hall":[70.483,71.616],"staff-lane":[64.891,17.501],"shops":[31.002,28.774],"entrance":[57.236,12.565]},"angle":114.0},"turn11":{"w":2120,"h":1762,"pins":{"lawn":[64.812,62.719],"gallery":[81.034,57.169],"library":[26.867,43.683],"canteen-2":[23.535,25.024],"reading-hall":[36.99,57.042],"well":[67.048,54.137],"parking":[34.861,40.251],"building-3":[51.204,21.841],"garden-arch":[75.2,39.628],"canteen-1":[46.137,73.942],"tower":[41.647,17.087],"welcome-hall":[61.218,71.361],"staff-lane":[72.576,19.977],"shops":[37.0,23.258],"entrance":[67.998,13.902]},"angle":129.0},"turn12":{"w":2120,"h":1776,"pins":{"lawn":[58.3,63.13],"gallery":[73.567,60.886],"library":[24.916,35.916],"canteen-2":[28.641,16.884],"reading-hall":[29.45,51.167],"well":[63.134,55.127],"parking":[35.499,34.425],"building-3":[55.361,19.55],"garden-arch":[75.008,42.477],"canteen-1":[35.234,70.063],"tower":[47.439,12.79],"welcome-hall":[49.996,70.672],"staff-lane":[78.422,22.476],"shops":[42.986,18.104],"entrance":[77.298,15.644]},"angle":144.0},"turn13":{"w":2120,"h":1808,"pins":{"lawn":[48.999,66.463],"gallery":[62.035,67.227],"library":[23.094,32.908],"canteen-2":[33.924,15.394],"reading-hall":[21.396,48.484],"well":[56.171,59.724],"parking":[35.541,33.861],"building-3":[57.495,23.411],"garden-arch":[70.994,49.894],"canteen-1":[23.184,68.21],"tower":[51.927,15.207],"welcome-hall":[36.421,71.798],"staff-lane":[80.469,31.234],"shops":[48.038,19.64],"entrance":[83.061,24.546]},"angle":159.0},"turn14":{"w":2120,"h":1674,"pins":{"lawn":[45.04,69.807],"gallery":[54.437,73.129],"library":[29.392,29.753],"canteen-2":[46.119,14.382],"reading-hall":[21.674,45.119],"well":[53.759,64.486],"parking":[42.342,33.614],"building-3":[63.996,27.49],"garden-arch":[69.908,57.599],"canteen-1":[19.29,65.855],"tower":[61.376,17.919],"welcome-hall":[29.571,72.28],"staff-lane":[84.389,40.613],"shops":[58.47,21.833],"entrance":[90.398,34.529]},"angle":174.0},"turn15":{"w":2120,"h":1508,"pins":{"lawn":[39.246,73.171],"gallery":[44.446,78.501],"library":[34.522,28.046],"canteen-2":[55.365,16.339],"reading-hall":[21.816,41.863],"well":[48.682,69.753],"parking":[46.855,35.279],"building-3":[66.403,33.85],"garden-arch":[64.714,66.4],"canteen-1":[15.725,62.878],"tower":[66.765,23.39],"welcome-hall":[22.374,71.8],"staff-lane":[82.664,52.339],"shops":[65.024,26.985],"entrance":[91.368,47.688]},"angle":189.0},"turn16":{"w":2120,"h":1430,"pins":{"lawn":[36.451,68.32],"gallery":[37.399,74.237],"library":[41.842,24.814],"canteen-2":[64.062,18.994],"reading-hall":[26.115,34.534],"well":[45.501,67.372],"parking":[52.304,34.709],"building-3":[67.899,37.789],"garden-arch":[59.705,67.976],"canteen-1":[17.419,52.96],"tower":[70.845,28.108],"welcome-hall":[20.158,62.766],"staff-lane":[78.776,59.106],"shops":[70.316,31.303],"entrance":[88.913,57.019]},"angle":204.0},"turn17":{"w":2120,"h":1370,"pins":{"lawn":[35.957,64.642],"gallery":[33.154,70.271],"library":[50.029,23.979],"canteen-2":[72.748,24.285],"reading-hall":[32.16,29.093],"well":[44.381,66.067],"parking":[58.522,36.402],"building-3":[70.161,43.154],"garden-arch":[56.534,70.241],"canteen-1":[21.46,44.806],"tower":[75.273,34.613],"welcome-hall":[20.689,54.828],"staff-lane":[75.978,66.636],"shops":[75.822,37.801],"entrance":[87.048,67.44]},"angle":219.0},"turn18":{"w":2120,"h":1374,"pins":{"lawn":[35.474,59.012],"gallery":[29.011,63.461],"library":[58.02,22.658],"canteen-2":[81.225,29.403],"reading-hall":[38.06,22.576],"well":[43.289,62.742],"parking":[64.591,37.441],"building-3":[72.367,47.054],"garden-arch":[53.439,70.127],"canteen-1":[25.405,35.332],"tower":[79.595,40.069],"welcome-hall":[21.208,44.863],"staff-lane":[73.248,71.949],"shops":[81.196,43.62],"entrance":[85.228,75.998]},"angle":234.0},"turn19":{"w":2120,"h":1420,"pins":{"lawn":[33.47,50.686],"gallery":[23.359,52.944],"library":[64.119,21.0],"canteen-2":[86.811,34.171],"reading-hall":[42.801,15.247],"well":[40.28,56.493],"parking":[68.33,37.524],"building-3":[71.608,48.836],"garden-arch":[47.824,66.445],"canteen-1":[28.609,24.534],"tower":[80.787,43.981],"welcome-hall":[20.918,32.605],"staff-lane":[67.14,73.678],"shops":[83.447,48.174],"entrance":[79.564,81.149]},"angle":249.0},"turn20":{"w":2120,"h":1534,"pins":{"lawn":[29.914,46.661],"gallery":[16.324,45.866],"library":[67.798,26.104],"canteen-2":[88.546,44.689],"reading-hall":[46.245,14.927],"well":[35.186,53.951],"parking":[69.108,43.142],"building-3":[67.144,54.502],"garden-arch":[39.353,65.294],"canteen-1":[31.186,20.35],"tower":[77.958,52.265],"welcome-hall":[20.04,25.919],"staff-lane":[56.952,77.178],"shops":[81.645,57.215],"entrance":[69.123,87.71]},"angle":264.0},"turn21":{"w":2120,"h":1656,"pins":{"lawn":[27.501,41.497],"gallery":[11.482,37.275],"library":[69.437,31.106],"canteen-2":[85.877,53.294],"reading-hall":[49.867,15.567],"well":[30.526,49.466],"parking":[67.407,47.374],"building-3":[59.856,57.17],"garden-arch":[30.529,60.845],"canteen-1":[35.418,17.317],"tower":[71.349,57.632],"welcome-hall":[21.615,19.746],"staff-lane":[44.398,75.935],"shops":[75.788,63.33],"entrance":[55.023,88.709]},"angle":279.0},"turn22":{"w":2120,"h":1702,"pins":{"lawn":[30.625,37.736],"gallery":[14.318,30.211],"library":[71.001,37.013],"canteen-2":[80.929,60.765],"reading-hall":[56.036,18.613],"well":[30.995,45.598],"parking":[65.899,51.52],"building-3":[53.767,58.559],"garden-arch":[26.829,55.832],"canteen-1":[44.131,17.365],"tower":[64.402,61.426],"welcome-hall":[29.517,16.523],"staff-lane":[35.109,72.447],"shops":[68.998,67.778],"entrance":[42.764,86.463]},"angle":294.0},"turn23":{"w":2120,"h":1802,"pins":{"lawn":[35.188,37.299],"gallery":[18.966,26.644],"library":[73.133,44.934],"canteen-2":[76.465,69.065],"reading-hall":[63.01,24.666],"well":[32.952,44.621],"parking":[65.139,57.419],"building-3":[48.796,61.127],"garden-arch":[24.8,53.103],"canteen-1":[53.863,21.233],"tower":[58.353,66.016],"welcome-hall":[38.782,17.271],"staff-lane":[27.424,70.156],"shops":[63.0,73.073],"entrance":[32.002,84.864]},"angle":309.0},"plan":{"w":2120,"h":2168,"pins":{"lawn":[56.173,28.611],"gallery":[48.277,13.873],"library":[67.656,68.617],"canteen-2":[48.708,87.931],"reading-hall":[77.705,47.561],"well":[46.899,33.061],"parking":[54.594,68.617],"building-3":[33.205,64.406],"garden-arch":[30.334,35.63],"canteen-1":[81.724,32.542],"tower":[34.64,75.635],"welcome-hall":[72.68,20.189],"staff-lane":[13.97,51.983],"shops":[37.138,79.671],"entrance":[6.649,63.704]},"angle":0.0},"printing":{"w":1960,"h":1336},"arcade":{"w":1960,"h":1336},"junction":{"w":1960,"h":1336},"patio":{"w":1960,"h":1336},"avenue":{"w":1960,"h":1336},"terrace":{"w":1960,"h":1336},"gates":{"w":1960,"h":1336},"murals":{"w":1960,"h":1336},"lawn":{"w":1960,"h":1336},"steps":{"w":1960,"h":1336},"both":{"w":1960,"h":1336,"spots":{"incline":[31.944,40.956],"descent":[59.105,64.688]}},"split":{"w":1960,"h":1336},"bank":{"w":1960,"h":1336},"well":{"w":1960,"h":1336},"front":{"w":1960,"h":1336},"entrance":{"w":1960,"h":1336,"spots":{"inbound":[37.049,70.025],"outbound":[59.248,77.129]}},"reading":{"w":1960,"h":1336},"garden":{"w":1960,"h":1336},"tower":{"w":1960,"h":1336},"porch":{"w":1960,"h":1336},"shops":{"w":1960,"h":1336},"staff":{"w":1960,"h":1336},"crossing":{"w":1960,"h":1336},"aisle":{"w":1960,"h":1336},"welcome":{"w":1960,"h":1336},"courtwest":{"w":1960,"h":1336},"court":{"w":1960,"h":1336}},embedded=null
 'use strict'
@@ -361,6 +543,7 @@ function chrome(){
  }
  $('#minus').disabled=zoom<=1
  $('#plus').disabled=zoom>=2.15
+ window.campusBoard?.mapChange()
 }
 function describe(key){
  return shots[key]?heading()+' · '+shots[key]:key==='plan'?'Overhead plan of the VIT Pune campus':'VIT Pune from above, angle '+(turns.indexOf(key)+1)+' of '+turns.length
@@ -478,7 +661,7 @@ function place(){
  const detail=isPlace(),points=detail?c.spots:c.pins
  labels.hidden=!tags||!points||newView
  if(!labels.hidden){
-   const list=detail?spots:pins
+   const list=detail?spots:(window.campusBoard?[...pins].sort((a,b)=>Number(b.dataset.count||0)-Number(a.dataset.count||0)):pins)
    for(const el of (detail?pins:spots))el.hidden=true
    layoutPins(points,list)
  }
@@ -531,7 +714,7 @@ function layoutPins(points,pins){
  const cap=expand?(compact?10:pins.length):compact?(w<360?7:8):10
  const used=[]
  const bottom=Math.min($('footer').getBoundingClientRect().top,h-8)
- const protectedBoxes=[...document.querySelectorAll('header>*,#tools,#back:not([hidden]),#strip:not([hidden])')].map(el=>el.getBoundingClientRect())
+ const protectedBoxes=[...document.querySelectorAll('header>*,#tools,#back:not([hidden]),#strip:not([hidden]),#board-launch')].map(el=>el.getBoundingClientRect())
  const overlap=(a,b)=>a.left<b.right+4&&a.right+4>b.left&&a.top<b.bottom+2&&a.bottom+2>b.top
  const inside=(x,y,b,pad=3)=>x>b.left-pad&&x<b.right+pad&&y>b.top-pad&&y<b.bottom+pad
  const anchors=pins.map((el,i)=>{
@@ -713,6 +896,7 @@ function showPlaces(){
    if(b.dataset.id===mode)b.setAttribute('aria-current','true')
    else b.removeAttribute('aria-current')
  }
+ window.campusBoard?.venueCounts()
  picker.showModal()
  picker.scrollTop=0
 }
@@ -737,7 +921,7 @@ themeButton.onclick=()=>{
 systemTheme.addEventListener('change',syncTheme)
 syncTheme()
 window.addEventListener('keydown',e=>{
- if(picker.open||e.altKey||e.metaKey||e.ctrlKey)return
+ if(picker.open||e.defaultPrevented||e.altKey||e.metaKey||e.ctrlKey||e.target.closest?.('#campus-board, #board-launch, input, select, textarea'))return
  const actions={
    ArrowLeft:()=>step(-1),ArrowRight:()=>step(1),Home:()=>open('campus'),Escape:()=>isPlace()?overview():reset(),
    '+':()=>zoomTo(zoom+.35),'=':()=>zoomTo(zoom+.35),'-':()=>zoomTo(zoom-.35),
@@ -752,6 +936,537 @@ window.addEventListener('resize',()=>{
 })
 document.fonts.ready.then(frame)
 updateFromHash()
+// This extension is only bundled into the hosted map. The standalone map stays offline.
+;(()=>{
+ 'use strict'
+ // The public map's existing place identifiers also serve as stable venue keys.
+const venues={
+  gallery:'Building 1','reading-hall':'Building 2','building-3':'Building 3',entrance:'Main gates',
+  lawn:'Main Lawn',well:'Boat Club',library:'Library','canteen-1':'Canteen 1','canteen-2':'Canteen 2',
+  parking:'Parking',shops:'Print shop','garden-arch':'Garden arch','welcome-hall':'Welcome hall',
+  'staff-lane':'Staff lane',tower:'West tower',online:'Online',other:'Other venue'
+}
+const categories=['Technical','Arts & culture','Sports','Business & entrepreneurship','Social impact','Research','Media & design','Student life','Other']
+const kinds={event:'Event',recruitment:'Recruitment',notice:'Announcement'}
+const reasons=['Wrong time or venue','Broken or closed form','Misleading or unsafe link','Inappropriate content']
+const publicHome='https://ysidd.xyz/campus/'
+const day=86400000
+function venue(p) {
+  return [p.venue==='other'?'':venues[p.venue],p.room].filter(Boolean).join(' · ')
+}
+function time(ms) {
+  return new Date(ms).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit',hour12:true})
+}
+function localDate(ms) {
+  return ms?new Date(ms+19800000).toISOString().slice(0,16):''
+}
+function ist(value) {
+  return value?Date.parse(value+':00+05:30'):null
+}
+
+ const service='https://vit-pune-campus-clubs.crickillion.workers.dev'
+ const wide=matchMedia('(min-width:1080px) and (min-height:580px)')
+ const panel=$('#campus-board'), content=$('#board-content'), scroll=$('#board-scroll'), launch=$('#board-launch')
+ const notice=$('#board-message'), topTabs=$('#desk-tabs'), sr=$('#board-status')
+ const key='vit-board-v1'
+ const h=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+ const icons={
+   updates:'M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM7 3v4m10-4v4M3 10h18M7 14h1m4 0h1m4 0h.2M7 17.5h1m4 0h1',
+   clubs:'M15 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M8.5 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM16 3.5a4 4 0 0 1 0 7.1m1 3.9a5 5 0 0 1 5 5V21',
+   saved:'M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1Z',
+   external:'M6 18 18 6M7 6h11v11',
+   right:'m9 5 7 7-7 7',back:'M20 12H4m7 7-7-7 7-7',close:'m6 6 12 12M18 6 6 18',
+   search:'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0ZM16 16l5 5',
+   refresh:'M20 11a8 8 0 0 0-14-5L3 9m0-5v5h5m-4 4a8 8 0 0 0 14 5l3-3m0 5v-5h-5',
+   share:'M12 15V3m-4 4 4-4 4 4M6 10H4v10h16V10h-2',
+   place:'M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z',
+   clock:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 7v5l3 2',
+   check:'m4 12 5 5 11-11',link:'m9 15 6-6m-5 8-2 2a4 4 0 1 1-6-6l4-4a4 4 0 0 1 5-1m2 8a4 4 0 0 0 5-1l4-4a4 4 0 1 0-6-6l-2 2',
+   pencil:'M5 15 16 4a2.8 2.8 0 1 1 4 4L9 19l-6 2 2-6Zm9-9 4 4',
+   notice:'M4 5h16v12H9l-5 4V5Zm4 4h8m-8 4h5'
+ }
+ const icon=name=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[name]}"/></svg>`
+ const click=(act,text,id='',cls='b-soft',attrs='')=>`<button type="button" class="${cls}" data-action="${act}" data-id="${h(id)}" ${attrs}>${text}</button>`
+ const anchor=(url,text,cls='',other=true)=>`<a href="${h(url)}" class="${cls}" ${other?'target="_blank" rel="noopener noreferrer"':''}>${text}</a>`
+ const pic=id=>file(places[id][1][0],'s')
+ const pick=(group,arr,value)=>`<select aria-label="${group}" data-filter="${group}">${arr.map(([id,name])=>`<option value="${h(id)}" ${value===id?'selected':''}>${h(name)}</option>`).join('')}</select>`
+ const paths={updates:'Updates',clubs:'Clubs',saved:'Saved'}
+ let records=null,error=false,pending=false,lastLoad=0,offset=0,lastMode=mode,internal=false,preferenceFailed=false
+ let prefs=readPrefs(),tab='updates',focusPost='',focusClub='',prevClub='',placeFilter=isPlace()?mode:'',query='',kind='',period='',category='',limitRows=24
+ const current=()=>Date.now()+offset
+ const openPosts=()=>records?.posts.filter(p=>p.status==='published'&&p.expires>current())||[]
+ const clubFor=id=>records?.clubs.find(x=>x.slug===id)
+ const postFor=id=>records?.posts.find(x=>x.id===id)
+ const mapped=id=>has(places,id)
+ const active=p=>p.status==='published'&&p.expires>current()
+ const sortTime=p=>!markedDone(p)&&p.deadline&&p.deadline>current()?p.deadline:p.start||p.expires
+ const order=(a,b)=>sortTime(a)-sortTime(b)
+ const follows=slug=>prefs.following.includes(slug)
+ const isSaved=p=>has(prefs.saved,p.id)
+ const markedDone=p=>prefs.done?.[p.id]===p.revision
+ const changed=p=>isSaved(p)&&prefs.saved[p.id]<p.revision
+ const placeText=id=>h(venues[id]||'')
+ const labels={event:'Events',recruitment:'Recruitment',notice:'Announcements'}
+ const dayKey=ms=>localDate(ms).slice(0,10)
+ const dateFmt=(ms,params)=>new Date(ms).toLocaleString('en-GB',{timeZone:'Asia/Kolkata',...params})
+ const shortDate=ms=>dateFmt(ms,{day:'numeric',month:'short',...(localDate(ms).slice(0,4)!==localDate(current()).slice(0,4)?{year:'numeric'}:{})})
+ const clockText=ms=>dateFmt(ms,{hour:'numeric',minute:'2-digit',hour12:true}).replace(/\s(am|pm)$/i,' $1')
+ const when=ms=>(dayKey(ms)===dayKey(current())?'Today':dayKey(ms)===dayKey(current()+day)?'Tomorrow':shortDate(ms))+' · '+clockText(ms)
+ const jump=(id,tab)=>publicHome+'?'+tab+'='+encodeURIComponent(id)
+ const calendarURL=(type,id)=>service+'/calendar/'+type+'/'+encodeURIComponent(id)+'.ics'
+ function readPrefs(){
+   try {
+     const v=JSON.parse(localStorage.getItem(key))
+     if(v&&Array.isArray(v.following)&&v.saved&&typeof v.saved==='object'&&!Array.isArray(v.saved))return v
+   }catch{preferenceFailed=true}
+   return {following:[],saved:{}}
+ }
+ function persist(){
+   try{localStorage.setItem(key,JSON.stringify(prefs));preferenceFailed=false}catch{preferenceFailed=true}
+   if(preferenceFailed)message('Storage is blocked. These choices will last only until you close this page.')
+ }
+ function message(text,url=''){
+   notice.hidden=false
+   notice.textContent=text
+   if(url){
+     const field=document.createElement('input')
+     field.readOnly=true;field.setAttribute('aria-label','Copy this link');field.value=url
+     notice.append(field);field.focus();field.select()
+   }
+   scroll.scrollTo(0,0)
+ }
+ function tabs(){
+   const updates=records?.posts.filter(changed).length||0
+   const localPosts=mapped(mode)?openPosts().filter(p=>p.venue===mode).length:0
+   const markup=compact=>Object.entries(paths).map(([id,label])=>{
+     let count=id==='saved'?updates:compact&&id==='updates'?localPosts:0
+     const copy=compact&&id==='updates'?(localPosts?'Here':'What’s on'):label
+     return click('tab',icon(id)+copy+(count?`<span class="b-count">${count}</span>`:''),id,'',compact?`aria-label="${label}${localPosts&&id==='updates'?' at '+placeText(mode):''}"`:`aria-pressed="${tab===id}"`)
+   }).join('')
+   const tabKey=tab+'-'+updates
+   if(topTabs.dataset.state!==tabKey){topTabs.innerHTML=markup(false);topTabs.dataset.state=tabKey}
+   const launchKey=tabKey+'-'+localPosts+'-'+mode
+   if(launch.dataset.state!==launchKey){launch.innerHTML=markup(true);launch.dataset.state=launchKey}
+   if(!$('#studio-link').childElementCount)$('#studio-link').innerHTML=anchor(service+'/#request','Request club access')+anchor(service+'/',icon('pencil')+'Club studio'+icon('external'))
+ }
+ function highlightVenues(){
+   const sums={}
+   for(const p of openPosts())if(mapped(p.venue))sums[p.venue]=(sums[p.venue]||0)+1
+   for(const b of pins){
+     const id=b.dataset.place,n=sums[id]||0
+     if(Number(b.dataset.count||0)===n)continue
+     b.dataset.count=n;b.classList.toggle('has-posts',!!n)
+     b.querySelector('span').innerHTML=placeText(id)+(n?`<b>${n}</b>`:'')
+     b.setAttribute('aria-label',venues[id]+(n?' · '+n+' club update'+(n===1?'':'s'):''))
+   }
+   venueCounts(sums)
+   frame()
+ }
+ function venueCounts(sums){
+   if(!sums){
+     sums={}
+     for(const p of openPosts())if(mapped(p.venue))sums[p.venue]=(sums[p.venue]||0)+1
+   }
+   for(const button of buttons.children){
+     const id=button.dataset.id
+     if(!mapped(id))continue
+     const n=sums[id]||0
+     button.querySelector('span').textContent=venues[id]+(n?' · '+n+' update'+(n===1?'':'s'):'')
+   }
+ }
+ function setPanel(on,focus=false){
+   panel.hidden=!on
+   body.classList.toggle('board-open',on)
+   const cover=on&&!wide.matches
+   for(const node of document.querySelectorAll('body>header,#atlas,#tools,body>footer'))node.inert=cover
+   frame()
+   if(on)render(focus)
+   else if(focus)launch.querySelector('button')?.focus({preventScroll:true})
+ }
+ function address(push=false){
+   const url=new URL(location.href)
+   for(const k of ['tab','post','club','at'])url.searchParams.delete(k)
+   if(!panel.hidden){
+     if(focusPost)url.searchParams.set('post',focusPost)
+     else if(focusClub)url.searchParams.set('club',focusClub)
+     else if(tab!=='updates'||!wide.matches)url.searchParams.set('tab',tab)
+     if(placeFilter&&!focusPost&&!focusClub&&tab==='updates')url.searchParams.set('at',placeFilter)
+   }
+   if(location.href!==url.href)history[push?'pushState':'replaceState']({...history.state},'',url)
+ }
+ function clearFilters(){
+   placeFilter='';query='';kind='';period='';category='';limitRows=24
+ }
+ function restore(){
+   const params=new URL(location.href).searchParams
+   clearFilters()
+   focusPost=params.get('post')||'';focusClub=params.get('club')||'';prevClub=''
+   tab=focusClub?'clubs':has(paths,params.get('tab'))?params.get('tab'):'updates'
+   const at=params.get('at')
+   if(tab==='updates'&&mapped(at))placeFilter=at
+   else if(!params.has('tab')&&!focusPost&&!focusClub&&isPlace())placeFilter=mode
+   const requested=!!(focusPost||focusClub||params.has('tab')||at)
+   setPanel(wide.matches||requested)
+   if(records)syncPostLocation()
+ }
+ function syncPostLocation(){
+   const p=postFor(focusPost)
+   if(p&&mapped(p.venue)&&mode!==p.venue){
+     internal=true;open(p.venue,0,'replace');internal=false
+   }
+ }
+ function mapChange(){
+   if(lastMode===mode)return
+   lastMode=mode;tabs()
+   if(internal)return
+   if(isPlace()){
+     clearFilters();placeFilter=mode;tab='updates';focusClub='';focusPost='';prevClub=''
+   }else if(placeFilter)placeFilter=''
+   else return
+   if(!panel.hidden){render();address()}
+ }
+ function viewportChange(){
+   const requested=new URL(location.href).searchParams
+   setPanel(wide.matches||requested.has('tab')||!!focusPost||!!focusClub)
+ }
+ function head(title,note=''){
+   return `<div class="b-title"><div><h1 tabindex="-1">${h(title)}</h1>${note?`<small>${h(note)}</small>`:''}</div>
+    ${click('refresh',icon('refresh'),'','','aria-label="Refresh updates" title="Refresh updates"')}</div>`
+ }
+ function intro(symbol,title,text,cta=''){
+   return `<div class="b-intro">${icon(symbol)}<div><h3>${h(title)}</h3><p>${h(text)}</p>${cta}</div></div>`
+ }
+ function placesList(){
+   const shortlist=['lawn','well','building-3','reading-hall','gallery','library']
+   return `<div class="b-group"><h2>Explore by place</h2>${click('picker','All places'+icon('right'),'','')}</div>`+
+    shortlist.map(id=>click('venue',`<img src="${pic(id)}" loading="lazy" width="76" height="54" alt=""><span>${placeText(id)}<small>${h(shots[places[id][1][0]])}</small></span>${icon('right')}`,id,'b-row')).join('')
+ }
+ function search(label){
+   return `<label class="b-search">${icon('search')}<input id="board-search" type="search" maxlength="120" autocomplete="off" aria-label="${label}" placeholder="${label}" value="${h(query)}"></label>`
+ }
+ function saveBtn(p,full=false) {
+   const saved=isSaved(p)
+   const label=saved?'Remove from saved':'Save post'
+   return click('save',icon('saved')+(full?(saved?'Saved':'Save'):''),p.id,(full?'b-soft ':'')+(saved?'marked':''),`aria-label="${label}" aria-pressed="${saved}" title="${label}"`)
+ }
+ function postRow(p){
+   const closed=p.status==='cancelled'?'Cancelled':p.expires<=current()?'Ended':''
+   const deadline=!closed&&!markedDone(p)&&p.deadline>current()
+   const urgent=deadline&&p.deadline-current()<=day*2
+   const line=closed?closed:deadline?'Closes '+when(p.deadline):p.start?(p.start<=current()?'Happening now':when(p.start)):'Until '+when(p.expires)
+   const subtitle=[clubFor(p.club)?.name,venue(p)].filter(Boolean).join(' · ')
+   return `<div class="b-post">${click('post',`<span class="b-tag"><em>${kinds[p.kind]}</em>${changed(p)?'<em class="soon">Updated</em>':''}${markedDone(p)?'<em>Marked submitted</em>':''}
+       <time class="${closed?'b-issue':urgent?'soon':''}">${h(line)}</time></span>
+       <strong>${h(p.title)}</strong><small>${h(subtitle)}</small>
+       ${p.start&&deadline?`<small>Event · ${when(p.start)}</small>`:''}`,p.id,'')}${saveBtn(p)}</div>`
+ }
+ function followBtn(c){
+   const on=follows(c.slug)
+   return click('follow',(on?icon('check'):'')+(on?'Following':'Follow'),c.slug,'b-soft',`aria-pressed="${on}" aria-label="${on?'Unfollow':'Follow'} ${h(c.name)}"`)
+ }
+ function clubRow(c){
+   return `<div class="b-club">${click('club',`<small>${h(c.category)}</small><strong>${h(c.name)}</strong><span class="b-bio">${h(c.bio)}</span>`,c.slug,'')}${followBtn(c)}</div>`
+ }
+ function list(items,draw){
+   return items.slice(0,limitRows).map(draw).join('')+(items.length>limitRows?click('more','Show more','','b-soft b-more'):'')
+ }
+ function findResults(){
+   const q=query.trim().toLocaleLowerCase('en-IN')
+   const find=values=>values.filter(Boolean).join(' ').toLocaleLowerCase('en-IN').includes(q)
+   const none=intro('search','No matches','Try a different search or remove a filter.',click('clear','Clear filters','','b-inline'))
+   if(tab==='clubs'){
+     const clubs=records.clubs.filter(c=>(!category||category===c.category)&&find([c.name,c.category,c.bio]))
+     return clubs.length?list(clubs,clubRow):none
+   }
+   let entries=openPosts().filter(p=>(!placeFilter||p.venue===placeFilter)&&(!kind||p.kind===kind)&&find([p.title,p.description,clubFor(p.club)?.name,p.audience,venue(p)]))
+   const now=current(),today=dayKey(now)
+   entries=entries.filter(p=>{
+     if(period==='following')return follows(p.club)
+     if(period==='closing')return p.deadline>now&&p.deadline<now+day*7
+     if(period==='todo')return p.deadline>now&&!markedDone(p)&&isSaved(p)
+     if(period==='today')return (p.start&&dayKey(p.start)<=today&&dayKey(p.expires)>=today)||(p.deadline>now&&dayKey(p.deadline)===today)
+     if(period==='now')return p.start&&p.start<=now&&p.expires>now
+     if(period==='week')return (p.start&&p.start<now+day*7)||(p.deadline>now&&p.deadline<now+day*7)
+     return true
+   })
+   if(!entries.length)return none
+   entries.sort((a,b)=>period==='closing'?a.deadline-b.deadline:order(a,b))
+   return `<div class="b-group"><h2>${period==='closing'?'Closing soon':kind?labels[kind]:'Current updates'}</h2><small>${entries.length} · IST</small></div>`+list(entries,postRow)
+ }
+ function board(){
+   const any=openPosts().length>0,hasVenue=placeFilter&&mapped(placeFilter)
+   const date=dateFmt(current(),{weekday:'long',day:'numeric',month:'long'})
+   let s=head(hasVenue?venues[placeFilter]:'What’s on',date+' · Pune')
+   if(hasVenue){
+     s+=`<div class="b-actions">${click('all','All locations'+icon('close'),'','b-soft','aria-label="Clear venue"')}${click('venue',icon('place')+'Show on map',placeFilter,'b-inline')}</div>`
+     if(!openPosts().some(p=>p.venue===placeFilter))return s+intro('updates','No upcoming posts here','Clubs can tag this place when they publish an event.',click('all','See all updates','','b-inline'))
+   }
+   if(!any)return s+intro('updates','No club posts yet','Events, recruitment deadlines and notices will appear here as clubs join.',click('clubs','Browse clubs'+icon('right'),'','b-inline'))+placesList()
+   const venuesUsed=new Set(openPosts().map(p=>p.venue).filter(Boolean))
+   s+=search('Search posts, clubs or places')+`<div class="b-filter">
+    ${pick('Post type',[['','All updates'],...Object.entries(labels)],kind)}
+    ${pick('Time or following',[['','Any time'],['now','On now'],['today','Today'],['week','Next 7 days'],['closing','Closing soon'],['todo','Saved forms due'],['following','Following']],period)}
+    ${venuesUsed.size&&!hasVenue?pick('Venue',[['','All locations'],...Object.entries(venues).filter(([id])=>venuesUsed.has(id))],placeFilter):''}
+    </div><div class="b-results">${findResults()}</div>`
+   return s
+ }
+ function directory(){
+   const s=head('Clubs','Find a club and follow its updates.')
+   if(!records.clubs.length)return s+intro('clubs','No clubs listed yet','Each club confirms its participation before its profile goes public.',anchor(service+'/#request','Request club access'+icon('external')))+placesList()
+   const available=[...new Set(records.clubs.map(c=>c.category))].sort()
+   return s+search('Search by name or interest')+`<div class="b-filter single">${pick('Club category',[['','All categories'],...available.map(x=>[x,x])],category)}</div><div class="b-results">${findResults()}</div>`
+ }
+
+ const savedPosts=()=>records.posts.filter(isSaved).sort(order)
+ const clashes=p=>!!p.start&&active(p)&&savedPosts().filter(x=>x.id!==p.id&&x.start&&active(x)&&x.start<p.expires&&x.expires>p.start)
+ function saved(){
+   const posts=savedPosts(),following=records.clubs.filter(c=>follows(c.slug))
+   let s=head('Saved','Saved and followed on this device.')
+   if(preferenceFailed)s+='<p class="b-warning">Your browser blocked storage. These choices are temporary.</p>'
+   const upcoming=posts.filter(active),past=posts.filter(p=>!active(p))
+   const missing=Object.keys(prefs.saved).length-posts.length+prefs.following.length-following.length
+   if(missing)s+=intro('notice','Some items are unavailable','Old or withdrawn listings can disappear from the board.',click('tidy','Clear unavailable items','','b-inline'))
+   if(!posts.length&&!following.length)return s+intro('saved','Make your own schedule','Save events and deadlines, or follow a club to see its posts here.',click('all','Browse updates'+icon('right'),'','b-inline'))+click('clubs',icon('clubs')+'Find clubs','','b-inline')
+   const due=upcoming.filter(p=>p.deadline>current()&&!markedDone(p)).sort((a,b)=>a.deadline-b.deadline)
+   if(due.length)s+=intro('clock',due.length===1?'1 saved form due':due.length+' saved forms due',due[0].title+' · '+when(due[0].deadline),click('due','See forms due'+icon('right'),'','b-inline'))
+   if(posts.some(changed))s+='<p class="b-warning">A saved post changed. Open it to check the latest details.</p>'
+   const conflicts=upcoming.filter(p=>clashes(p)?.length)
+   if(conflicts.length)s+=`<p class="b-warning">Times overlap for ${conflicts.length} saved events. Open an event to see which ones clash.</p>`
+   if(upcoming.length)s+='<div class="b-group"><h2>Your schedule</h2><small>Pune · IST</small></div>'+list(upcoming,postRow)
+   if(following.length){
+     const news=openPosts().filter(p=>follows(p.club)&&!isSaved(p)).sort(order)
+     s+='<div class="b-group"><h2>From clubs you follow</h2></div>'+(news.length?list(news,postRow):'<p>You’re caught up.</p>')
+     s+='<div class="b-group"><h2>Following</h2></div>'+list(following,clubRow)
+   }
+   if(past.length)s+='<div class="b-group"><h2>Ended or cancelled</h2></div>'+list(past,postRow)
+   return s
+ }
+ function detailNav(type,id){
+   return `<div class="b-nav">${click('back',icon('back')+(prevClub&&focusPost?'Club page':paths[tab]),'','')}${click('share',icon('share')+'Share',id,'b-inline',`data-type="${type}"`)}</div>`
+ }
+ function profile(){
+   const c=clubFor(focusClub)
+   if(!c)return unavailable('Club')
+   const posts=openPosts().filter(p=>p.club===c.slug).sort(order)
+   return detailNav('club',c.slug)+head(c.name,c.category)+
+    `<div class="b-actions">${followBtn(c)}${anchor(c.profile,'Club profile'+icon('external'),'b-inline')}</div>
+    <p class="b-copy">${h(c.bio)}</p>
+    ${click('calendar',icon('updates')+'Copy calendar link',c.slug,'b-soft')}
+    <p>Paste this link into a calendar app’s subscription settings for this club’s events and deadlines.</p>
+    <div class="b-group"><h2>Updates</h2></div>`+(posts.length?list(posts,postRow):'<p>No current club posts.</p>')
+ }
+ function unavailable(name){
+   return head(name+' unavailable')+intro('notice','This page isn’t available','It may have been withdrawn or the link could be out of date.',click('all','All updates','','b-inline'))
+ }
+ function details(){
+   const p=postFor(focusPost)
+   if(!p)return unavailable('Post')
+   const c=clubFor(p.club),cancelled=p.status==='cancelled',closed=!active(p),formClosed=p.deadline&&p.deadline<=current()
+   const where=venue(p),isMapped=mapped(p.venue),overlap=clashes(p)
+   const line=(symbol,text)=>`<div class="b-line">${icon(symbol)}<span>${text}</span></div>`
+   let s=detailNav('post',p.id)
+   if(isMapped)s+=`<img class="b-cover" alt="${placeText(p.venue)}" src="${pic(p.venue)}">`
+   s+=`<h1 tabindex="-1">${h(p.title)}</h1>${click('club',h(c.name)+icon('right'),p.club,'b-inline')}
+    <div class="b-tag"><em>${kinds[p.kind]}</em>${closed?`<b class="b-issue">${cancelled?'Cancelled':'Ended'}</b>`:''}</div>`
+   if(changed(p))s+=`<p class="b-warning">This post has changed since you saved it. Check the details below.</p>${click('seen','Mark as seen',p.id,'b-inline')}`
+   if(overlap?.length)s+=`<p class="b-warning">Overlaps with ${h(overlap.map(o=>o.title).join(', '))}.</p>`
+   s+='<div class="b-details">'
+   if(p.start)s+=line('updates',h(time(p.start))+' – '+(dayKey(p.start)===dayKey(p.expires)?clockText(p.expires):time(p.expires))+' IST')
+   if(p.deadline)s+=line('clock',h((formClosed?'Form closed ':'Deadline · ')+time(p.deadline))+' IST')
+   if(where)s+=line('place',isMapped?click('venue',h(where)+' · Map',p.venue,''):h(where))
+   if(p.audience)s+=line('clubs',h(p.audience))
+   s+='</div><p class="b-copy">'+h(p.description)+'</p>'
+   if(!closed&&!formClosed&&p.url){
+     const text=p.kind==='recruitment'?'Apply':p.kind==='notice'?'Open link':p.deadline?'Register':'Event link'
+     s+=`<div class="b-actions">${anchor(p.url,text+icon('external'),'b-primary')}<small>${h(new URL(p.url).hostname)}</small></div>`
+   }
+   if(!closed&&p.deadline&&(!formClosed||markedDone(p))){
+     const done=markedDone(p)
+     s+=`<div class="b-task">${click('done',icon(done?'check':'saved')+(done?'Marked submitted':'I submitted the form'),p.id,'b-soft',`aria-pressed="${done}"`)}
+       <small>${done?'Personal reminder on this device. Tap again to undo.':'Personal checklist only. Submit through the club’s form first.'}</small></div>`
+   }
+   s+=`<div class="b-actions">${saveBtn(p,true)}
+       ${!closed&&(p.start||p.deadline)?anchor(calendarURL('post',p.id),icon('updates')+'Add to calendar','b-soft',false):''}</div>
+     <small>Updated ${h(time(p.updated_at))} IST</small>
+     <div class="b-details"><details><summary>Report an issue</summary>
+       <label>What needs review?${pick('Report reason',reasons.map(r=>[r,r]),reasons[0])}</label>
+       ${click('report','Send to campus team',p.id,'b-soft')}
+     </details></div>`
+   return s
+ }
+ function render(focus=false,keep=false){
+   tabs()
+   if(panel.hidden)return
+   const old=scroll.scrollTop
+   const issue=intro('notice','Unable to load updates','Check your connection or try again. You can still use the campus map.',click('refresh','Try again','','b-inline'))
+   if(!records)content.innerHTML=head(paths[tab])+(error?issue+placesList():'<div class="b-loading" role="status">Loading club updates…</div>')
+   else {
+     const stale=error?'<p class="b-warning">Couldn’t refresh. These updates may be out of date.</p>':''
+     content.innerHTML=stale+(focusPost?details():focusClub?profile():tab==='clubs'?directory():tab==='saved'?saved():board())
+   }
+   if(!keep)notice.hidden=true
+   scroll.scrollTop=keep?old:0
+   if(focus)content.querySelector('h1')?.focus({preventScroll:true})
+ }
+ function resetTab(next,location=true){
+   clearFilters()
+   tab=next;focusPost='';focusClub='';prevClub=''
+   if(location&&tab==='updates'&&isPlace())placeFilter=mode
+   setPanel(true,true);address()
+ }
+ async function share(url,title,native=true){
+   try {
+     if(native&&navigator.share){await navigator.share({url,title});return}
+     await navigator.clipboard.writeText(url);message('Link copied.')
+   }catch(err){if(err.name!=='AbortError')message('Copy this link',url)}
+ }
+ function returnToMap(){
+   setPanel(false,true)
+   address()
+ }
+ async function interact(b){
+   const {action,id}=b.dataset
+   if(action==='tab'){
+     if(b.closest('#board-launch')&&id==='updates'&&focusPost&&postFor(focusPost)?.venue===mode){
+       setPanel(true,true);address();return
+     }
+     resetTab(id,!!b.closest('#board-launch'));return
+   }
+   if(action==='refresh'){await refresh(true);return}
+   if(action==='due'){resetTab('updates',false);period='todo';render(true);return}
+   if(action==='picker'){
+     if(!wide.matches)returnToMap()
+     showPlaces();return
+   }
+   if(action==='venue'){
+     if(!mapped(id))return
+     internal=true
+     if(mode!==id)visit(id)
+     internal=false
+     if(!focusPost){tab='updates';focusClub='';clearFilters();placeFilter=id}
+     if(!wide.matches)returnToMap()
+     else {render(true);address()}
+     return
+   }
+   if(action==='all'){resetTab('updates',false);return}
+   if(action==='clubs'){resetTab('clubs');return}
+   if(action==='clear'){clearFilters();render(true);address();return}
+   if(action==='post'||action==='club'){
+     if(action==='post'){prevClub=focusClub;focusPost=id;focusClub=''}
+     else {focusClub=id;focusPost='';prevClub=''}
+     address(true);syncPostLocation()
+     render(true);return
+   }
+   if(action==='back'){
+     focusClub=focusPost&&prevClub?prevClub:'';focusPost='';prevClub=''
+     address();render(true);return
+   }
+   if(action==='share'){
+     await share(jump(id,b.dataset.type),document.querySelector('#board-content h1')?.textContent||'VIT Pune clubs');return
+   }
+   if(action==='calendar'){await share(calendarURL('club',id),'Club calendar',false);return}
+   if(action==='report'){
+     const reason=panel.querySelector('[data-filter="Report reason"]').value
+     b.disabled=true
+     try{
+       const response=await fetch(service+'/api/report',{method:'POST',credentials:'omit',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,reason}),signal:AbortSignal.timeout(10000)})
+       if(!response.ok)throw Error()
+       b.textContent='Report sent';message('Thanks. The campus team can now review this post.')
+     }catch{b.disabled=false;message('Couldn’t send this report. Please try again later.')}
+     return
+   }
+   if(action==='more'){limitRows+=24;render(false,true);return}
+   if(action==='done'){
+     const p=postFor(id)
+     if(!prefs.done||typeof prefs.done!=='object')prefs.done={}
+     if(markedDone(p))delete prefs.done[id]
+     else {prefs.done[id]=p.revision;prefs.saved[id]=p.revision}
+     sr.textContent=markedDone(p)?'Marked as submitted on this device.':'Mark removed.'
+   }else if(action==='save'||action==='seen'){
+     if(action==='save'&&has(prefs.saved,id)){delete prefs.saved[id];if(prefs.done)delete prefs.done[id]}
+     else prefs.saved[id]=postFor(id).revision
+     sr.textContent=action==='seen'?'Marked as seen.':has(prefs.saved,id)?'Post saved on this device.':'Post removed from saved.'
+   }else if(action==='follow'){
+     prefs.following=follows(id)?prefs.following.filter(x=>x!==id):[...prefs.following,id]
+     sr.textContent=follows(id)?'Following club. Its updates appear in Saved.':'Club unfollowed.'
+   }else if(action==='tidy'){
+     prefs.following=prefs.following.filter(clubFor)
+     if(prefs.done)prefs.done=Object.fromEntries(Object.entries(prefs.done).filter(([id])=>postFor(id)))
+     prefs.saved=Object.fromEntries(Object.entries(prefs.saved).filter(([id])=>postFor(id)))
+   }else return
+   persist();render(false,true)
+   const next=Array.from(content.querySelectorAll('[data-action]')).find(btn=>btn.dataset.action===action&&btn.dataset.id===id)
+   next?.focus({preventScroll:true})
+ }
+ panel.addEventListener('input',e=>{
+   if(e.target.id!=='board-search')return
+   query=e.target.value;limitRows=24
+   content.querySelector('.b-results').innerHTML=findResults()
+ })
+ panel.addEventListener('change',e=>{
+   const {filter}=e.target.dataset,v=e.target.value
+   if(filter==='Club category')category=v
+   else if(filter==='Post type')kind=v
+   else if(filter==='Time or following')period=v
+   else if(filter==='Venue')placeFilter=v
+   else return
+   limitRows=24
+   render(false,true);address()
+   content.querySelector('[data-filter="'+filter+'"]')?.focus({preventScroll:true})
+ })
+ for(const node of [panel,launch])node.addEventListener('click',e=>{
+   const b=e.target.closest('button[data-action]')
+   if(b)interact(b).catch(()=>message('Unable to complete that action. Please refresh and try again.'))
+ })
+ $('#close-board').onclick=returnToMap
+ document.addEventListener('keydown',e=>{
+   if(panel.hidden||picker.open||e.key!=='Escape'||e.defaultPrevented)return
+   if(!wide.matches||panel.contains(e.target)){
+     e.preventDefault()
+     const back=panel.querySelector('[data-action=back]')
+     if(back)back.click()
+     else returnToMap()
+   }
+ })
+ async function refresh(explicit=false) {
+   if(pending)return
+   pending=true
+   const previousError=error,first=!records
+   if(explicit)message('Checking for updates…')
+   try {
+     const r=await fetch(service+'/api/feed',{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(12000)})
+     if(!r.ok)throw Error()
+     const next=await r.json()
+     if(!Array.isArray(next.posts)||!Array.isArray(next.clubs))throw Error()
+     offset=next.now-Date.now();records=next;lastLoad=Date.now();error=false
+   }catch{error=true}
+   pending=false
+   if(focusPost&&(!panel.hidden||first))syncPostLocation()
+   highlightVenues()
+   if(first||explicit||previousError!==error||focusPost||!panel.contains(document.activeElement)||document.activeElement?.tagName==='H1'){
+     render(false,!first&&!explicit)
+   }else tabs()
+   if(explicit)message(error?'The feed is unavailable. Try again later.':'Up to date · '+clockText(current())+' IST')
+ }
+ window.campusBoard={mapChange,venueCounts}
+ wide.addEventListener('change',viewportChange)
+ window.addEventListener('popstate',()=>{if(!internal)restore()})
+ window.addEventListener('storage',e=>{if(e.key===key||e.key===null){prefs=readPrefs();render(false,true)}})
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastLoad>60000)refresh()})
+ window.addEventListener('online',()=>refresh())
+ setInterval(()=>{if(!document.hidden)refresh()},3*60*1000)
+ setInterval(()=>{
+   if(!records||document.hidden)return
+   highlightVenues()
+   if(!panel.contains(document.activeElement)||!document.activeElement.matches('input,select,summary,button'))render(false,true)
+   else if(focusPost){
+     const p=postFor(focusPost)
+     if(p&&(!active(p)||(p.deadline&&p.deadline<=current())))content.querySelector('a.b-primary')?.remove()
+   }
+ },60000)
+ restore();tabs();refresh()
+})()
+
 </script>
 </body>
 </html>
