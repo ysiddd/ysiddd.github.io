@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'sha256-1E7cMZFsz/xb7g1qfZXXvz9Sng9pvONZvDoQaioWZGQ=' 'sha256-x3QqT/dN6xE1Nda4Ea3Jt8QUSK7FhLEq0jOWFgPSgN8='; style-src 'unsafe-inline'; img-src 'self' data:; font-src data:; connect-src https://vit-pune-campus-clubs.crickillion.workers.dev; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'sha256-1E7cMZFsz/xb7g1qfZXXvz9Sng9pvONZvDoQaioWZGQ=' 'sha256-w81xhtRcXPOX86EP1aKvd1RwZCjYqLUa8a6F4HlWV9c='; style-src 'unsafe-inline'; img-src 'self' data:; font-src data:; connect-src https://vit-pune-campus-clubs.crickillion.workers.dev; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#e4edeb">
 <title>VIT Pune · Campus map, clubs &amp; events</title>
@@ -357,6 +357,12 @@ body.board-open #board-launch{display:none}
 #campus-board .b-filter>select:nth-child(3){grid-column:1/-1}
 .b-task{margin:12px 0 20px}.b-task small{margin-top:8px}
 #campus-board .b-task button{font-size:14px}
+#campus-board .b-changes{font-size:14px;overflow-wrap:anywhere;padding:14px 16px 4px}
+.b-diff{display:grid;gap:2px;margin-block:10px;font-weight:500}
+.b-diff strong{color:var(--ink)}
+.b-diff span:last-child{font-weight:700}
+.b-recheck{margin-top:10px;font-weight:500;font-size:13px}
+#campus-board .b-changes button{min-height:44px;text-decoration:underline;text-underline-offset:3px}
 </style>
 </head>
 <body data-ready="false">
@@ -989,6 +995,12 @@ function ist(value) {
  const click=(act,text,id='',cls='b-soft',attrs='')=>`<button type="button" class="${cls}" data-action="${act}" data-id="${h(id)}" ${attrs}>${text}</button>`
  const anchor=(url,text,cls='',other=true)=>`<a href="${h(url)}" class="${cls}" ${other?'target="_blank" rel="noopener noreferrer"':''}>${text}</a>`
  const pic=id=>file(places[id][1][0],'s')
+ // Reuse the map's decoded photo when available, including on high-DPI phones.
+ const coverFor=id=>places[id][1].includes(shown)&&image.src?image.src:pic(id)
+ image.addEventListener('load',()=>{
+   const cover=content.querySelector('.b-cover')
+   if(cover&&places[cover.dataset.place][1].includes(shown))cover.src=image.src
+ })
  const pick=(group,arr,value)=>`<select aria-label="${group}" data-filter="${group}">${arr.map(([id,name])=>`<option value="${h(id)}" ${value===id?'selected':''}>${h(name)}</option>`).join('')}</select>`
  const paths={updates:'Updates',clubs:'Clubs',saved:'Saved'}
  let records=null,error=false,pending=false,lastLoad=0,offset=0,lastMode=mode,internal=false,preferenceFailed=false
@@ -1004,6 +1016,7 @@ function ist(value) {
  const follows=slug=>prefs.following.includes(slug)
  const isSaved=p=>has(prefs.saved,p.id)
  const markedDone=p=>prefs.done?.[p.id]===p.revision
+ const needsReview=p=>!!p.deadline&&!!prefs.done?.[p.id]&&!markedDone(p)
  const changed=p=>isSaved(p)&&prefs.saved[p.id]<p.revision
  const placeText=id=>h(venues[id]||'')
  const labels={event:'Events',recruitment:'Recruitment',notice:'Announcements'}
@@ -1020,6 +1033,36 @@ function ist(value) {
      if(v&&Array.isArray(v.following)&&v.saved&&typeof v.saved==='object'&&!Array.isArray(v.saved))return v
    }catch{preferenceFailed=true}
    return {following:[],saved:{}}
+ }
+ // Keep only the previously acknowledged public meeting point and dates.
+ // Forms, applicant information and organiser contact details stay out of this record.
+ function remember(p){
+   if(!prefs.schedule||typeof prefs.schedule!=='object'||Array.isArray(prefs.schedule))prefs.schedule={}
+   prefs.saved[p.id]=p.revision
+   prefs.schedule[p.id]={place:venue(p),start:p.start,end:p.start?p.expires:null,deadline:p.deadline}
+ }
+ function scheduleChanges(p){
+   const from=prefs.schedule?.[p.id]
+   if(!from||p.status==='cancelled')return []
+   const changes=[]
+   function difference(label,old,next){
+     const previous=old||'Not listed',current=next||'Not listed'
+     if(previous!==current)changes.push({label,previous,current})
+   }
+   const date=value=>Number.isSafeInteger(value)&&value>0&&value<4102444800000?time(value)+' IST':''
+   difference('Deadline',date(from.deadline),date(p.deadline))
+   difference('Meeting point',typeof from.place==='string'?from.place:'',venue(p))
+   difference('Start',date(from.start),date(p.start))
+   difference('End',date(from.end),date(p.start?p.expires:null))
+   return changes
+ }
+ function revisionNote(p){
+   const changes=scheduleChanges(p)
+   let title=p.status==='cancelled'?'The club cancelled this post.':'This post changed. Check the latest details below.'
+   if(changes.length)title='Changes since you last checked'
+   const rows=changes.map(c=>`<div class="b-diff"><strong>${h(c.label)}</strong><span>Was ${h(c.previous)}</span><span>Now ${h(c.current)}</span></div>`).join('')
+   const calendar=changes.length||p.status==='cancelled'?'<div class="b-recheck">If you imported this into your calendar, update your copy too.</div>':''
+   return `<section class="b-warning b-changes" aria-label="Saved post changes">${title}${rows}${calendar}${click('seen','Mark as seen',p.id,'b-inline')}</section>`
  }
  function persist(){
    try{localStorage.setItem(key,JSON.stringify(prefs));preferenceFailed=false}catch{preferenceFailed=true}
@@ -1155,7 +1198,9 @@ function ist(value) {
    const urgent=deadline&&p.deadline-current()<=day*2
    const line=closed?closed:deadline?'Closes '+when(p.deadline):p.start?(p.start<=current()?'Happening now':when(p.start)):'Until '+when(p.expires)
    const subtitle=[clubFor(p.club)?.name,venue(p)].filter(Boolean).join(' · ')
-   return `<div class="b-post">${click('post',`<span class="b-tag"><em>${kinds[p.kind]}</em>${changed(p)?'<em class="soon">Updated</em>':''}${markedDone(p)?'<em>Marked submitted</em>':''}
+   const differences=changed(p)?scheduleChanges(p):[]
+   const update=differences.length?differences[0].label+' changed':'Updated'
+   return `<div class="b-post">${click('post',`<span class="b-tag"><em>${kinds[p.kind]}</em>${changed(p)?`<em class="soon">${update}</em>`:''}${!closed&&needsReview(p)?'<em>Check submission</em>':markedDone(p)&&!closed?'<em>Marked submitted</em>':''}
        <time class="${closed?'b-issue':urgent?'soon':''}">${h(line)}</time></span>
        <strong>${h(p.title)}</strong><small>${h(subtitle)}</small>
        ${p.start&&deadline?`<small>Event · ${when(p.start)}</small>`:''}`,p.id,'')}${saveBtn(p)}</div>`
@@ -1229,16 +1274,19 @@ function ist(value) {
    if(!posts.length&&!following.length)return s+intro('saved','Make your own schedule','Save events and deadlines, or follow a club to see its posts here.',click('all','Browse updates'+icon('right'),'','b-inline'))+click('clubs',icon('clubs')+'Find clubs','','b-inline')
    const due=upcoming.filter(p=>p.deadline>current()&&!markedDone(p)).sort((a,b)=>a.deadline-b.deadline)
    if(due.length)s+=intro('clock',due.length===1?'1 saved form due':due.length+' saved forms due',due[0].title+' · '+when(due[0].deadline),click('due','See forms due'+icon('right'),'','b-inline'))
-   if(posts.some(changed))s+='<p class="b-warning">A saved post changed. Open it to check the latest details.</p>'
+   const revised=posts.filter(changed).sort((a,b)=>b.updated_at-a.updated_at)
+   if(revised.length)s+='<div class="b-group"><h2>Changes to review</h2></div>'+list(revised,postRow)
    const conflicts=upcoming.filter(p=>clashes(p)?.length)
    if(conflicts.length)s+=`<p class="b-warning">Times overlap for ${conflicts.length} saved events. Open an event to see which ones clash.</p>`
-   if(upcoming.length)s+='<div class="b-group"><h2>Your schedule</h2><small>Pune · IST</small></div>'+list(upcoming,postRow)
+   const scheduled=upcoming.filter(p=>!changed(p))
+   if(scheduled.length)s+='<div class="b-group"><h2>Your schedule</h2><small>Pune · IST</small></div>'+list(scheduled,postRow)
    if(following.length){
      const news=openPosts().filter(p=>follows(p.club)&&!isSaved(p)).sort(order)
      s+='<div class="b-group"><h2>From clubs you follow</h2></div>'+(news.length?list(news,postRow):'<p>You’re caught up.</p>')
      s+='<div class="b-group"><h2>Following</h2></div>'+list(following,clubRow)
    }
-   if(past.length)s+='<div class="b-group"><h2>Ended or cancelled</h2></div>'+list(past,postRow)
+   const archive=past.filter(p=>!changed(p))
+   if(archive.length)s+='<div class="b-group"><h2>Ended or cancelled</h2></div>'+list(archive,postRow)
    return s
  }
  function detailNav(type,id){
@@ -1265,10 +1313,10 @@ function ist(value) {
    const where=venue(p),isMapped=mapped(p.venue),overlap=clashes(p)
    const line=(symbol,text)=>`<div class="b-line">${icon(symbol)}<span>${text}</span></div>`
    let s=detailNav('post',p.id)
-   if(isMapped)s+=`<img class="b-cover" alt="${placeText(p.venue)}" src="${pic(p.venue)}">`
+   if(isMapped)s+=`<img class="b-cover" data-place="${h(p.venue)}" alt="${placeText(p.venue)}" src="${h(coverFor(p.venue))}">`
    s+=`<h1 tabindex="-1">${h(p.title)}</h1>${click('club',h(c.name)+icon('right'),p.club,'b-inline')}
     <div class="b-tag"><em>${kinds[p.kind]}</em>${closed?`<b class="b-issue">${cancelled?'Cancelled':'Ended'}</b>`:''}</div>`
-   if(changed(p))s+=`<p class="b-warning">This post has changed since you saved it. Check the details below.</p>${click('seen','Mark as seen',p.id,'b-inline')}`
+   if(changed(p))s+=revisionNote(p)
    if(overlap?.length)s+=`<p class="b-warning">Overlaps with ${h(overlap.map(o=>o.title).join(', '))}.</p>`
    s+='<div class="b-details">'
    if(p.start)s+=line('updates',h(time(p.start))+' – '+(dayKey(p.start)===dayKey(p.expires)?clockText(p.expires):time(p.expires))+' IST')
@@ -1280,9 +1328,10 @@ function ist(value) {
      const text=p.kind==='recruitment'?'Apply':p.kind==='notice'?'Open link':p.deadline?'Register':'Event link'
      s+=`<div class="b-actions">${anchor(p.url,text+icon('external'),'b-primary')}<small>${h(new URL(p.url).hostname)}</small></div>`
    }
-   if(!closed&&p.deadline&&(!formClosed||markedDone(p))){
+   if(!closed&&needsReview(p))s+='<p class="b-warning">You marked the earlier form as submitted. Check with the club before applying again.</p>'
+   if(!closed&&p.deadline&&(!formClosed||markedDone(p)||needsReview(p))){
      const done=markedDone(p)
-     s+=`<div class="b-task">${click('done',icon(done?'check':'saved')+(done?'Marked submitted':'I submitted the form'),p.id,'b-soft',`aria-pressed="${done}"`)}
+     s+=`<div class="b-task">${click('done',icon(done?'check':'saved')+(done?'Marked submitted':needsReview(p)?'Confirm my earlier submission':'I submitted the form'),p.id,'b-soft',`aria-pressed="${done}"`)}
        <small>${done?'Personal reminder on this device. Tap again to undo.':'Personal checklist only. Submit through the club’s form first.'}</small></div>`
    }
    s+=`<div class="b-actions">${saveBtn(p,true)}
@@ -1380,11 +1429,13 @@ function ist(value) {
      const p=postFor(id)
      if(!prefs.done||typeof prefs.done!=='object')prefs.done={}
      if(markedDone(p))delete prefs.done[id]
-     else {prefs.done[id]=p.revision;prefs.saved[id]=p.revision}
+     else {prefs.done[id]=p.revision;remember(p)}
      sr.textContent=markedDone(p)?'Marked as submitted on this device.':'Mark removed.'
    }else if(action==='save'||action==='seen'){
-     if(action==='save'&&has(prefs.saved,id)){delete prefs.saved[id];if(prefs.done)delete prefs.done[id]}
-     else prefs.saved[id]=postFor(id).revision
+     if(action==='save'&&has(prefs.saved,id)){
+       delete prefs.saved[id];if(prefs.done)delete prefs.done[id]
+       if(prefs.schedule)delete prefs.schedule[id]
+     }else remember(postFor(id))
      sr.textContent=action==='seen'?'Marked as seen.':has(prefs.saved,id)?'Post saved on this device.':'Post removed from saved.'
    }else if(action==='follow'){
      prefs.following=follows(id)?prefs.following.filter(x=>x!==id):[...prefs.following,id]
@@ -1392,6 +1443,7 @@ function ist(value) {
    }else if(action==='tidy'){
      prefs.following=prefs.following.filter(clubFor)
      if(prefs.done)prefs.done=Object.fromEntries(Object.entries(prefs.done).filter(([id])=>postFor(id)))
+     if(prefs.schedule)prefs.schedule=Object.fromEntries(Object.entries(prefs.schedule).filter(([id])=>postFor(id)))
      prefs.saved=Object.fromEntries(Object.entries(prefs.saved).filter(([id])=>postFor(id)))
    }else return
    persist();render(false,true)
