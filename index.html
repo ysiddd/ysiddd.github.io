@@ -1,276 +1,223 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#000000">
-  <meta name="description" content="Siddhant Yeole (ysiddd) — CS @ VIT Pune ’30. Machine learning, AI/ML systems, and interactive 3D web portfolio featuring Devora, Crickillion, VIT Pune 3D Campus, FareCheck, RepoMentor AI, BriefReady, and Foundry.">
-  <meta property="og:title" content="siddhant">
-  <meta property="og:description" content="Machine learning, AI/ML engineering, and interactive 3D web systems by Siddhant Yeole.">
-  <meta property="og:image" content="https://ysidd.xyz/assets/pfp-192.png">
-  <title>siddhant</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>siddhant.</title>
+  <meta name="description" content="Siddhant, computer science at VIT Pune. Explore my work in machine learning, tools for students, 3D maps and cricket games.">
   <link rel="canonical" href="https://ysidd.xyz/">
-  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-  <link rel="icon" href="./favicon.ico" sizes="any">
-  <link rel="apple-touch-icon" href="./assets/pfp-192.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./portfolio.css?v=20261229b">
+  <meta property="og:url" content="https://ysidd.xyz/">
+  <meta property="og:title" content="siddhant.">
+  <meta property="og:description" content="Software, maths and sport. Seven projects from Pune, India.">
+  <meta property="og:image" content="https://ysidd.xyz/assets/pfp-192.png">
+  <link rel="icon" href="assets/portfolio/mark.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/pfp-192.png">
+  <script>
+    const game = new URLSearchParams(location.search).get('play');
+    if (['daily-over','higher-or-lower','career-path','cross-crease','honour-roll',
+         'match-xi','stat-chase','false-appeal'].includes(game)) {
+      location.replace('./crickillion/' + location.search + location.hash);
+    }
+    try {
+      if (localStorage.getItem('ysidd.theme') === 'light') document.documentElement.dataset.theme = 'light';
+    } catch {}
+  </script>
+  <link rel="stylesheet" href="portfolio.css">
+  <script src="assets/portfolio/activity.js" defer></script>
+  <script src="assets/portfolio/icons.js" defer></script>
+  <script src="work.js" defer></script>
+  <script src="activity.js" defer></script>
+  <script src="collection.js" defer></script>
+  <script src="portfolio.js" defer></script>
+  <script src="portrait.js" defer></script>
 </head>
-<body>
-  <!-- Independent Whole-Page Interactive Starfield + Grain Background with Top/Bottom Edge Fades -->
-  <div class="ambient-universe" aria-hidden="true">
-    <canvas id="ambient-cosmos" class="ambient-cosmos"></canvas>
-    <div class="ambient-grain"></div>
-  </div>
-  <div id="scroll-progress" class="scroll-progress" aria-hidden="true"></div>
-
-  <!-- Custom Pointer Layer -->
-  <div id="cursor-layer" class="cursor-layer" aria-hidden="true">
-    <canvas id="cursor-trail" class="cursor-trail"></canvas>
-    <div id="cursor-reticle" class="cursor-reticle"></div>
-  </div>
-
-  <header class="site-hud">
-    <a class="brand-pill" href="#hero" aria-label="siddhant home">
-      <span class="brand-mark">
-        <img class="brand-pfp" src="./assets/pfp.webp" alt="siddhant" width="28" height="28">
-      </span>
-      <span class="brand-code">siddhant</span>
-    </a>
-
-    <nav class="hud-nav" aria-label="Primary navigation">
-      <a class="hud-link hud-link--hide-xs" href="#work">work</a>
-      <a class="hud-link hud-link--hide-sm" href="#constellation">map</a>
-      <a class="hud-link hud-link--hide-sm" href="#about">about</a>
-      <a class="hud-link hud-link--hide-xs" href="#contact">contact</a>
-      <button id="sound-toggle" class="hud-btn hud-btn--sound" type="button" aria-pressed="false" aria-label="Toggle sound effects">
-        <span class="sound-eq" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span class="sound-label">sound</span>
-      </button>
-      <button id="open-launcher" class="hud-btn hud-btn--jump" type="button" aria-haspopup="dialog" aria-controls="route-launcher">
-        <span>jump</span>
-        <kbd aria-hidden="true">/</kbd>
-      </button>
-    </nav>
+<body id="hero">
+  <a class="skip" href="#projects">Skip to projects</a>
+  <header id="bar">
+    <div class="wrap nav-row">
+      <a class="signature" href="#hero" aria-label="sidd. Back to top">sidd<span>.</span></a>
+      <nav aria-label="Main">
+        <a href="#hero" aria-current="location">Home</a><a href="#projects">Projects</a>
+        <a href="#experience">Experience</a><a href="#skills">Skills</a><a href="#contact">Contact</a>
+        <i id="ink" aria-hidden="true"></i>
+      </nav>
+      <div class="tools">
+        <button class="search" aria-label="Search portfolio" aria-keyshortcuts="Meta+k Control+k" title="Search portfolio">
+          <svg aria-hidden="true"><use href="#glyph-search"/></svg><kbd>⌘ K</kbd>
+        </button>
+        <button id="theme" class="icon" aria-label="Switch to light mode">
+          <svg aria-hidden="true"><use href="#glyph-sun"/></svg>
+        </button>
+        <button id="menu" class="icon" aria-label="Open navigation" aria-expanded="false" aria-controls="mobile-nav"><svg aria-hidden="true"><use href="#glyph-menu"/></svg></button>
+      </div>
+      <div id="mobile-nav" hidden></div>
+    </div>
+    <div id="read-progress" aria-hidden="true"></div>
   </header>
-
-  <main>
-    <!-- ACT I: Morphing 3D Neural/Tensor Particle Sculpture Hero -->
-    <section id="hero" class="hero-section" aria-labelledby="hero-title">
-      <canvas id="hero-canvas" class="hero-canvas" aria-label="Interactive morphing 3D particle sculpture"></canvas>
-
-      <div class="shell hero-content">
-        <p class="code-eyebrow">
-          <span class="eyebrow-dot" aria-hidden="true"></span>
-          <span id="telemetry-text">~/ysidd.xyz · vit_pune('30)</span>
-          <span class="eyebrow-sep" aria-hidden="true">·</span>
-          <a id="hero-visits" class="visit-inline" href="#footer-visits" title="Live website visits on ysidd.xyz">
-            <span>visits:</span>
-            <strong data-visit-count>--</strong>
-          </a>
-        </p>
-        <h1 id="hero-title" class="hero-title">
-          siddhant<br>
-          <span class="hero-code-line">// machine learning, ai/ml &amp; 3D web</span>
-        </h1>
-        <div class="hero-actions">
-          <a id="hero-explore" class="btn-primary" href="#work">explore_builds() ↓</a>
-          <button id="hero-morph" class="btn-ghost" type="button" aria-label="Morph 3D hero geometry">
-            <span id="hero-morph-label">shape: wave</span>
-            <span aria-hidden="true">↻</span>
-          </button>
-          <button id="hero-jump" class="btn-ghost" type="button">quick_jump (/)</button>
+  <main class="wrap sheet">
+    <section id="about" aria-labelledby="name">
+      <div class="lead">
+        <h1 id="name">siddhant<span>.</span></h1>
+        <div class="meta">
+          <a href="#experience" data-education><svg aria-hidden="true"><use href="#glyph-graduation-cap"/></svg> CSE @ VIT Pune ’30</a>
+          <b></b>
+          <span><svg aria-hidden="true"><use href="#glyph-map-pin"/></svg>Pune, India</span>
+          <span class="local-time"><i id="watch" aria-hidden="true"></i><time id="clock"></time></span>
         </div>
-        <p class="hero-micro-hint">drag anywhere to orbit · click sculpture to morph</p>
-      </div>
-
-      <a class="scroll-cue" href="#work" aria-label="Scroll to projects">
-        <span>scroll</span>
-        <i aria-hidden="true">↓</i>
-      </a>
-    </section>
-
-    <!-- ACT II: 3D Revolving Glass Monolith Showcase -->
-    <section id="work" class="work-section" aria-labelledby="work-heading">
-      <div class="shell section-head reveal-el">
-        <div>
-          <p class="code-kicker">// 01—07 · 3D MONOLITH STAGE</p>
-          <h2 id="work-heading" class="section-title">Selected Builds</h2>
+        <p>I’m a computer science student drawn to the maths behind <strong>machine learning</strong>, the early days of <strong>startups</strong> and just about any sport with a scoreboard. <button id="more" aria-expanded="false" aria-controls="bio">More about me<svg aria-hidden="true"><use href="#glyph-plus"/></svg></button></p>
+        <div class="actions">
+          <div class="action-pair">
+            <a href="mailto:yeole8siddhant@gmail.com"><svg aria-hidden="true"><use href="#glyph-mail"/></svg>Get in touch</a>
+            <button class="copy" aria-label="Copy email address" data-tip="Copy email"><svg aria-hidden="true"><use href="#glyph-copy"/></svg></button>
+          </div>
+          <div class="social">
+            <a href="https://github.com/ysiddd" aria-label="GitHub" data-tip="GitHub · ysiddd"><svg aria-hidden="true"><use href="#glyph-brand-github"/></svg></a>
+            <a href="https://www.linkedin.com/in/y-sidd/" aria-label="LinkedIn" data-tip="LinkedIn"><svg aria-hidden="true"><use href="#glyph-brand-linkedin"/></svg></a>
+            <a href="https://x.com/y__sidd" aria-label="X" data-tip="X · @y__sidd"><svg aria-hidden="true"><use href="#glyph-brand-x"/></svg></a>
+          </div>
         </div>
-        <p class="section-hint">drag to orbit · click front slab to inspect</p>
       </div>
-
-      <div class="monolith-stage">
-        <canvas id="showcase-canvas" class="showcase-canvas" aria-label="Interactive 3D project showcase"></canvas>
-      </div>
-
-      <div class="shell monolith-controls reveal-el">
-        <div class="monolith-dock" role="group" aria-label="Project selector">
-          <button id="monolith-prev" class="dock-arrow" type="button" aria-label="Previous project">←</button>
-          <div id="monolith-tabs" class="monolith-tabs" role="tablist" aria-label="Projects"></div>
-          <button id="monolith-next" class="dock-arrow" type="button" aria-label="Next project">→</button>
-        </div>
-        <button id="monolith-inspect" class="btn-primary monolith-inspect-btn" type="button">
-          <span id="inspect-label">Inspect Devora</span>
-          <span aria-hidden="true">↗</span>
+      <div class="album">
+        <canvas id="ribbon" aria-hidden="true"></canvas>
+        <button class="portrait" aria-label="Hey, that’s me! Show portrait in colour" aria-pressed="false">
+          <span class="print me"><img src="assets/pfp.webp" alt="Siddhant" draggable="false" width="512" height="512" fetchpriority="high"><i>hey, that’s me!</i></span>
+          <svg class="rays" viewBox="0 0 60 60" aria-hidden="true"><path d="M12 8 31 29M33 2l7 21M3 30l20 9"/></svg>
+          <svg class="stars" viewBox="0 0 72 74" aria-hidden="true"><path d="M28 13Q27 39 7 40Q27 41 28 68Q31 42 51 40Q31 39 28 13Z M55 3Q55 15 45 17Q55 17 56 30Q57 18 67 16Q56 15 55 3Z"/></svg>
         </button>
       </div>
     </section>
 
-    <!-- ACT III: Transparent Connected Universe Map (Directly on Site Cosmos) -->
-    <section id="constellation" class="constellation-section" aria-labelledby="constellation-heading">
-      <div class="constellation-header shell reveal-el">
-        <div>
-          <p class="code-kicker">// PORTFOLIO MAP · CLICK ANY STAR</p>
-          <h2 id="constellation-heading" class="section-title">Everything Connected</h2>
-        </div>
-        <div class="constellation-tools">
-          <div class="c-filter-group" role="tablist" aria-label="Filter map nodes">
-            <button class="hud-btn c-filter-btn" type="button" data-c-filter="all" aria-selected="true">all</button>
-            <button class="hud-btn c-filter-btn" type="button" data-c-filter="hubs" aria-selected="false">hubs</button>
-            <button class="hud-btn c-filter-btn" type="button" data-c-filter="builds" aria-selected="false">builds</button>
-            <button class="hud-btn c-filter-btn" type="button" data-c-filter="interests" aria-selected="false">interests</button>
-            <button class="hud-btn c-filter-btn" type="button" data-c-filter="sports" aria-selected="false">sports</button>
-          </div>
-          <label class="c-search-box" aria-label="Highlight stars by name">
-            <span aria-hidden="true">/</span>
-            <input id="c-search" type="search" autocomplete="off" spellcheck="false" placeholder="filter stars…">
-          </label>
+    <div id="bio" hidden>
+      <article><h2>On my desk</h2><p>Linear algebra, calculus and a growing list of data structures to practise in C++. I’m especially curious about how probability and statistics help a model make a prediction.</p></article>
+      <article><h2>After class</h2><p>I follow cricket, football, the NBA and Formula 1. A five-set tennis match can take over my afternoon just as easily.</p></article>
+      <article><h2>Looking ahead</h2><p>I want to take ideas from research into a startup. Hackathons are where I practise the first step, finding a problem I can explain and building something people can try.</p></article>
+    </div>
+    <section class="activity ruled" id="activity" aria-labelledby="gh-heading">
+      <div class="line git-head">
+        <h2 id="gh-heading"><a href="https://github.com/ysiddd" aria-label="GitHub activity on GitHub"><svg aria-hidden="true"><use href="#glyph-brand-github"/></svg>GitHub activity<svg aria-hidden="true"><use href="#glyph-arrow-up-right"/></svg></a></h2>
+        <span class="summary"><strong id="total"></strong> <span id="unit">contributions</span> <span id="period"></span></span>
+        <div class="switch depth" role="group" aria-label="Calendar view">
+          <button aria-pressed="true" data-depth="flat" aria-label="2D contribution calendar"><svg aria-hidden="true"><use href="#glyph-grid-2x2"/></svg>2D</button>
+          <button aria-pressed="false" data-depth="raised" aria-label="3D contribution calendar"><svg aria-hidden="true"><use href="#glyph-cube"/></svg>3D</button>
         </div>
       </div>
-
-      <div id="constellation-stage" class="constellation-stage">
-        <div class="constellation-canvas-wrap">
-          <canvas id="constellation-canvas" class="constellation-canvas" aria-label="Interactive 3D portfolio constellation"></canvas>
-          <div id="constellation-labels" class="constellation-labels" aria-hidden="true"></div>
-          <div id="constellation-tooltip" class="node-tooltip projected-label" hidden></div>
-        </div>
-
-        <div class="graph-meta" aria-live="polite">
-          <p><strong id="c-node-count">26</strong> nodes <span>·</span> <strong id="c-edge-count">25</strong> branches</p>
-          <small id="c-meta-sub">ALL NODES <span>/</span> 4 BRANCHES</small>
-        </div>
-
-        <div class="graph-controls" role="group" aria-label="Constellation camera and navigation controls">
-          <button id="c-zoom-in" class="c-icon-btn" type="button" title="Zoom in" aria-label="Zoom in">+</button>
-          <button id="c-zoom-out" class="c-icon-btn" type="button" title="Zoom out" aria-label="Zoom out">−</button>
-          <button id="c-autorotate" class="c-icon-btn" type="button" aria-pressed="true" title="Toggle auto orbit" aria-label="Toggle auto orbit">↻</button>
-          <button id="c-replay" class="c-icon-btn" type="button" title="Replay formation bloom" aria-label="Replay formation animation">✦</button>
-          <button id="c-reset" class="c-icon-btn" type="button" title="Reset camera" aria-label="Reset camera">⌖</button>
-          <button id="c-list-btn" class="c-icon-btn" type="button" aria-expanded="false" aria-controls="constellation-nav" title="Node navigator" aria-label="Open node navigator">☰</button>
-        </div>
-
-        <aside id="constellation-nav" class="constellation-nav" aria-label="Node navigator" hidden>
-          <div class="c-nav-head">
-            <span>NODE NAVIGATOR</span>
-            <button id="c-nav-close" class="c-close-btn" type="button" aria-label="Close navigator">×</button>
+      <div class="git-view">
+        <div class="weekdays" aria-hidden="true"><span>Mon</span><span>Wed</span><span>Fri</span></div>
+        <div class="calendar-scroll">
+          <div class="chart-area">
+            <div id="ticks" aria-hidden="true"></div>
+            <div id="chart" role="group" aria-label="GitHub history. Move by week with left and right, and by day with up and down."></div>
           </div>
-          <div id="c-nav-list" class="c-nav-list"></div>
-        </aside>
-
-        <aside id="constellation-inspector" class="constellation-inspector" aria-label="Node inspector" aria-live="polite" hidden></aside>
+        </div>
+        <div class="point-tip" aria-hidden="true" hidden></div>
       </div>
+      <div class="legend" role="group" aria-label="Contribution intensity"><span>Less</span><div id="levels"></div><span>More</span></div>
     </section>
-
-    <!-- ACT IV: Short Interactive One-Line Bio Right Above Connect -->
-    <section id="about" class="about-strip-section" aria-label="Short bio">
-      <div class="shell reveal-el">
-        <div class="about-strip-card">
-          <div class="about-strip-lead">
-            <img class="about-strip-pfp" src="./assets/pfp.webp" alt="Siddhant Yeole" width="38" height="38" loading="lazy">
-            <p class="about-strip-text">
-              <strong>siddhant.whoami</strong>
-              <span id="about-strip-line" class="about-strip-line"></span>
-            </p>
+    <section id="projects" class="ruled block" aria-labelledby="project-title">
+      <div class="line section-head">
+        <h2 id="project-title">Projects<sup>07</sup></h2>
+        <div class="project-options">
+          <button class="filters text-link" aria-expanded="false" aria-controls="categories"><svg aria-hidden="true"><use href="#glyph-list-filter"/></svg><span>Filter</span></button>
+          <div class="switch layouts" role="group" aria-label="Project layout">
+            <button data-layout="deck" aria-pressed="true" aria-label="Fan of project covers" title="Deck"><svg aria-hidden="true"><use href="#glyph-fan"/></svg></button>
+            <button data-layout="grid" aria-pressed="false" aria-label="Grid of all projects" title="Grid"><svg aria-hidden="true"><use href="#glyph-grid-2x2"/></svg></button>
           </div>
-          <div id="about-strip-pills" class="about-strip-pills" role="group" aria-label="Interactive bio switch"></div>
+        </div>
+      </div>
+      <div id="categories" hidden></div>
+      <div id="collection" data-view="deck">
+        <div id="works" role="group" aria-label="Project covers. Swipe, use the arrow keys or select a cover."></div>
+        <div class="deck-navigation">
+          <button class="turn" data-turn="-1" aria-label="Previous project"><svg aria-hidden="true"><use href="#glyph-arrow-left"/></svg></button>
+          <div id="markers"></div>
+          <button class="turn" data-turn="1" aria-label="Next project"><svg aria-hidden="true"><use href="#glyph-arrow-right"/></svg></button>
+        </div>
+        <div id="project-info" aria-live="polite"></div>
+      </div>
+      <noscript><a href="./devora/">Devora</a> · <a href="https://ysidd.xyz/crickillion/">Crickillion</a> · <a href="./foundry/">Foundry</a> · <a href="./campus/">VIT Pune 3D</a> · <a href="./repomentor/">RepoMentor</a> · <a href="https://ysidd.xyz/farecheck/">FareCheck</a> · <a href="https://briefready-codeastra.onrender.com/">BriefReady</a></noscript>
+    </section>
+    <section id="experience" class="ruled block" aria-labelledby="experience-title">
+      <div class="line section-head"><h2 id="experience-title">Experience</h2>
+        <a class="text-link credentials" href="https://www.linkedin.com/in/y-sidd/details/certifications/">Certificates <svg aria-hidden="true"><use href="#glyph-arrow-up-right"/></svg></a>
+      </div>
+      <div class="notebook">
+        <div id="timeline" role="group" aria-label="Choose an experience stamp"></div>
+        <div id="page">
+          <div class="page-head"><span class="date"></span><div class="page-buttons">
+            <button class="icon" data-page="-1" aria-label="Previous experience"><svg aria-hidden="true"><use href="#glyph-chevron-left"/></svg></button>
+            <span id="page-count"></span>
+            <button class="icon" data-page="1" aria-label="Next experience"><svg aria-hidden="true"><use href="#glyph-chevron-right"/></svg></button>
+          </div></div>
+          <div id="story" aria-live="polite"></div>
         </div>
       </div>
     </section>
-
-    <!-- ACT V: Minimal Contact -->
-    <section id="contact" class="contact-section" aria-labelledby="contact-heading">
-      <div class="shell contact-wrap reveal-el">
-        <div class="contact-head">
-          <p class="code-kicker">// CONNECT · PUNE, INDIA</p>
-          <h2 id="contact-heading" class="section-title">Let’s build something worth exploring.</h2>
+    <section id="skills" class="ruled block" aria-labelledby="skills-title">
+      <div class="line section-head"><h2 id="skills-title">Skills &amp; tools</h2></div>
+      <div class="workbench">
+        <div class="keypad">
+          <div id="tools" role="group" aria-label="Skill keyboard" aria-describedby="key-help"></div>
         </div>
-
-        <div class="contact-grid">
-          <div class="contact-card">
-            <span class="contact-label">email</span>
-            <span class="contact-val">yeole8siddhant@gmail.com</span>
-            <div class="contact-card-actions">
-              <a class="mini-pill" href="mailto:yeole8siddhant@gmail.com">mail ↗</a>
-              <button id="copy-email" class="mini-pill" type="button" data-copy-raw="yeole8siddhant@gmail.com">copy</button>
+        <div class="skill-detail">
+          <div class="skill-top">
+            <span id="key-help">Press a key</span>
+            <div class="stepper">
+              <button class="icon" data-key-step="-1" aria-label="Previous skill"><svg aria-hidden="true"><use href="#glyph-arrow-left"/></svg></button>
+              <button class="icon" data-key-step="1" aria-label="Next skill"><svg aria-hidden="true"><use href="#glyph-arrow-right"/></svg></button>
             </div>
           </div>
-
-          <div class="contact-card">
-            <span class="contact-label">phone</span>
-            <span id="phone-display" class="contact-val">+91 ••••• •6833</span>
-            <div id="phone-actions" class="contact-card-actions">
-              <button id="reveal-phone" class="mini-pill" type="button">reveal &amp; copy</button>
-            </div>
-          </div>
-
-          <div class="contact-socials" id="contact-socials"></div>
+          <div id="skill-note" aria-live="polite" aria-atomic="true"></div>
+        </div>
+      </div>
+    </section>
+    <section id="contact" class="ruled block" aria-labelledby="hello-title">
+      <div class="invitation">
+        <h2 id="hello-title">Let’s talk<span>.</span></h2>
+        <p>Got a project in mind, a research question or a theory about that last over?</p>
+        <div class="contact-email">
+          <a href="mailto:yeole8siddhant@gmail.com">yeole8siddhant@gmail.com<svg aria-hidden="true"><use href="#glyph-arrow-up-right"/></svg></a>
+          <button class="copy icon" data-tip="Copy email" aria-label="Copy email address"><svg aria-hidden="true"><use href="#glyph-copy"/></svg></button>
+        </div>
+        <div class="elsewhere">
+          <a href="https://github.com/ysiddd"><svg aria-hidden="true"><use href="#glyph-brand-github"/></svg>GitHub</a>
+          <a href="https://www.linkedin.com/in/y-sidd/"><svg aria-hidden="true"><use href="#glyph-brand-linkedin"/></svg>LinkedIn</a>
+          <a href="https://x.com/y__sidd"><svg aria-hidden="true"><use href="#glyph-brand-x"/></svg>Twitter</a>
+        </div>
+      </div>
+      <div id="mailbox">
+        <button class="envelope" aria-expanded="false" aria-controls="letter" aria-label="Write a note to Siddhant">
+          <span class="stationery" aria-hidden="true">
+            <span class="mail-back"></span>
+            <span class="postcard">
+              <span class="greeting" data-caption="Hey siddhant,"></span>
+              <svg viewBox="0 0 100 56"><rect x="58" y="4" width="37" height="46" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="3 2"/><rect x="61" y="7" width="31" height="40" fill="currentColor"/><path fill="#fff" d="M77 12Q77 27 65 27Q77 27 77 41Q77 27 88 27Q77 27 77 12Z"/><g fill="none" stroke="#382848" stroke-width="1.2" opacity=".72"><circle cx="46" cy="29" r="21"/><circle cx="46" cy="29" r="17"/><path d="M1 20q8-5 20 0t20 0t20 0t20 0M1 26q8-5 20 0t20 0t20 0t20 0M1 32q8-5 20 0t20 0t20 0t20 0M1 38q8-5 20 0t20 0t20 0t20 0"/></g></svg>
+              <i></i><i></i><i></i>
+            </span>
+            <span class="mail-front"></span>
+            <span class="seal" data-caption="s."></span>
+          </span>
+          <span class="write-hint">Write a note <svg aria-hidden="true"><use href="#glyph-arrow-up-right"/></svg></span>
+        </button>
+        <div id="letter" hidden>
+          <div class="line"><label for="note">Hey siddhant,</label>
+          <button class="icon" aria-label="Fold note"><svg aria-hidden="true"><use href="#glyph-x"/></svg></button></div>
+          <textarea id="note" autocomplete="off" maxlength="700" rows="4" placeholder="What’s on your mind?" aria-label="Your note to Siddhant"></textarea>
+          <div class="line"><span id="counter">0 / 700</span><a id="draft" href="mailto:yeole8siddhant@gmail.com">Open in mail <svg aria-hidden="true"><use href="#glyph-send"/></svg></a></div>
         </div>
       </div>
     </section>
   </main>
-
-  <footer class="site-footer">
-    <div class="shell footer-inner">
-      <div class="footer-brand-wrap">
-        <a class="footer-brand-link" href="#hero">
-          <img class="footer-pfp" src="./assets/pfp.webp" alt="Siddhant Yeole" width="22" height="22" loading="lazy">
-          <span class="footer-brand">siddhant yeole · ysidd.xyz</span>
-        </a>
-        <button id="footer-visits" class="visit-pill" type="button" title="Live global visits on ysidd.xyz">
-          <span class="visit-dot" aria-hidden="true"></span>
-          <span>visits</span>
-          <strong class="visit-count" data-visit-count>--</strong>
-        </button>
-      </div>
-      <nav class="footer-links" aria-label="Hosted subpages">
-        <a href="./devora/">/devora/</a>
-        <a href="./crickillion/">/crickillion/</a>
-        <a href="./campus/">/campus/</a>
-        <a href="https://ysidd.xyz/farecheck/" target="_blank" rel="noopener noreferrer">/farecheck/ ↗</a>
-        <a href="./repomentor/">/repomentor/</a>
-        <a href="https://briefready-codeastra.onrender.com/" target="_blank" rel="noopener noreferrer">briefready ↗</a>
-        <a href="./foundry/">/foundry/</a>
-      </nav>
+  <footer class="wrap"><span>© <span id="year">2026</span> Siddhant</span><a href="#hero" class="text-link">Back to top <svg aria-hidden="true"><use href="#glyph-arrow-up"/></svg></a></footer>
+  <dialog id="panel" aria-labelledby="panel-title"><div class="panel-inner"></div></dialog>
+  <dialog id="palette" aria-label="Search this portfolio">
+    <div class="find-row">
+      <svg aria-hidden="true"><use href="#glyph-search"/></svg>
+      <input type="search" role="combobox" aria-expanded="true" aria-controls="matches" aria-autocomplete="list" id="find" aria-label="Search portfolio" placeholder="Search the portfolio…" autocomplete="off" autofocus>
+      <button class="escape" aria-label="Esc, close search">Esc</button>
     </div>
-  </footer>
-
-  <!-- Click-to-Reveal Project Inspection Dialog (non-Top-Layer so custom cursor stays visible) -->
-  <div id="project-modal-backdrop" class="modal-backdrop" hidden>
-    <div id="project-modal" class="project-modal" role="dialog" aria-modal="true" aria-labelledby="pm-title" tabindex="-1"></div>
-  </div>
-
-  <!-- Quick Jump Command Palette -->
-  <div id="route-launcher-backdrop" class="modal-backdrop" hidden>
-    <div id="route-launcher" class="launcher-dialog" role="dialog" aria-modal="true" aria-labelledby="launcher-label" tabindex="-1">
-      <div class="launcher-head">
-        <span class="launcher-prompt" aria-hidden="true">/</span>
-        <label id="launcher-label" class="sr-only" for="launcher-input">Jump to a project, section, or route</label>
-        <input id="launcher-input" class="launcher-input" type="text" autocomplete="off" spellcheck="false" placeholder="jump to devora, crickillion, foundry, campus, farecheck, map…">
-        <button id="launcher-close" class="launcher-close" type="button">esc</button>
-      </div>
-      <ul id="launcher-results" class="launcher-results" role="listbox" aria-label="Matching routes"></ul>
-      <p id="launcher-empty" class="launcher-empty" hidden>no matching routes found.</p>
-      <div class="launcher-foot">
-        <span>↑↓ select · enter open</span>
-        <span>esc close</span>
-      </div>
-    </div>
-  </div>
-
-  <p id="live-status" class="sr-only" aria-live="polite"></p>
-  <script type="module" src="./portfolio.js?v=20261229b"></script>
+    <div id="matches" role="listbox" aria-label="Search results"></div>
+    <div class="shortcuts"><span>↑ ↓ Navigate</span><span>↵ Open</span><span>Esc Close</span></div>
+  </dialog>
+  <div class="sr" id="announce" role="status"></div>
 </body>
 </html>
