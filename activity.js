@@ -10,21 +10,22 @@ const pop = $('.point-tip');
 // One column per Sunday. The year and its totals are the same in both views.
 const calendar = $('.calendar-scroll');
 const plot = $('.git-view');
-const start = activitySnapshot.first;
-const countDays = Math.round((Date.parse(activitySnapshot.last) - Date.parse(start)) / dayMs) + 1;
-const dates = Array.from({ length: countDays }, (_, i) => shift(start, i));
-const intensities = [
-  '0 contributions',
-  '1–3 contributions',
-  '4–8 contributions',
-  '9–15 contributions',
-  '16+ contributions',
-];
-const level = (n) => (n === 0 ? 0 : n <= 3 ? 1 : n <= 8 ? 2 : n <= 15 ? 3 : 4);
-const activeDays = dates.filter((d) => activitySnapshot.days[d]);
-const weeks = Math.ceil(dates.length / 7);
-
+let dates;
 function drawCalendar() {
+  const start = activitySnapshot.first;
+  const countDays = Math.round((Date.parse(activitySnapshot.last) - Date.parse(start)) / dayMs) + 1;
+  dates = Array.from({ length: countDays }, (_, i) => shift(start, i));
+  const intensities = [
+    '0 contributions',
+    '1–3 contributions',
+    '4–8 contributions',
+    '9–15 contributions',
+    '16+ contributions',
+  ];
+  const level = (n) => (n === 0 ? 0 : n <= 3 ? 1 : n <= 8 ? 2 : n <= 15 ? 3 : 4);
+  const activeDays = dates.filter((d) => activitySnapshot.days[d]);
+  const weeks = Math.ceil(dates.length / 7);
+
   const total = Object.values(activitySnapshot.days).reduce((a, b) => a + b, 0);
   $('#total').textContent = total;
   $('#period').textContent =
@@ -48,13 +49,14 @@ function drawCalendar() {
     })
     .join('');
   $('#ticks').innerHTML = months.join('');
+  calendar.scrollLeft = calendar.scrollWidth;
+  if ($('#levels').children.length) return;
   $('#levels').innerHTML = intensities
     .map(
       (text, i) =>
         `<button data-level="${i}" title="${text}" aria-label="Highlight days with ${text}" aria-pressed="false"><i></i></button>`,
     )
     .join('');
-  calendar.scrollLeft = calendar.scrollWidth;
   let pinned = null;
   function highlight(item) {
     if (!item) {
@@ -169,3 +171,52 @@ $$('[data-depth]').forEach(
       $$('[data-depth]').forEach((b) => b.setAttribute('aria-pressed', b === btn));
     }),
 );
+
+// The hourly job writes a JSON file to a separate branch. The bundled chart
+// remains usable without a connection or when GitHub has no newer data.
+async function updateCounts() {
+  if (document.hidden || location.protocol === 'file:') return;
+  try {
+    const res = await fetch(
+      'https://raw.githubusercontent.com/ysiddd/ysiddd.github.io/portfolio-counts/counts.json',
+      {
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer',
+        signal: AbortSignal.timeout(10000),
+      },
+    );
+    if (!res.ok) return;
+    const { first, last, days } = await res.json();
+    const valid = (d) =>
+      typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && new Date(d).toISOString().slice(0, 10) === d;
+    if (!valid(first) || !valid(last) || last < activitySnapshot.last || new Date(first).getUTCDay() !== 0)
+      return;
+    const span = (Date.parse(last) - Date.parse(first)) / dayMs;
+    if (span < 363 || span > 377 || !days || typeof days !== 'object' || Array.isArray(days)) return;
+    if (
+      Object.entries(days).some(
+        ([d, n]) => !valid(d) || d < first || d > last || !Number.isSafeInteger(n) || n < 0,
+      )
+    )
+      return;
+    if (JSON.stringify({ first, last, days }) === JSON.stringify(activitySnapshot)) return;
+    const focused = chart.querySelector(':focus')?.dataset.date;
+    const offset = calendar.scrollWidth - calendar.clientWidth - calendar.scrollLeft;
+    clearPoint();
+    Object.assign(activitySnapshot, { first, last, days });
+    drawCalendar();
+    calendar.scrollLeft -= offset;
+    if (focused) {
+      const current = $('button[tabindex="0"]', chart);
+      const next = chart.querySelector('[data-date="' + focused + '"]') || current;
+      current.tabIndex = -1;
+      next.tabIndex = 0;
+      next.focus({ preventScroll: true });
+    }
+  } catch {
+    // Retain the last valid calendar if the connection or data fails.
+  }
+}
+updateCounts();
+setInterval(updateCounts, 3600000);
+document.addEventListener('visibilitychange', updateCounts);

@@ -1,0 +1,48 @@
+name: Refresh portfolio contributions
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/portfolio-counts.yml'
+      - 'tools/refresh-activity.mjs'
+
+permissions:
+  contents: write
+concurrency:
+  group: portfolio-counts
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools
+      - name: Read public contribution counts
+        run: node tools/refresh-activity.mjs --json
+      - name: Publish only changed counts on the data branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          branch=portfolio-counts
+          blob=$(git hash-object -w counts.json)
+          tree=$(printf '100644 blob %s\tcounts.json\n' "$blob" | git mktree)
+          parent=()
+          if [[ -n "$(git ls-remote origin "refs/heads/$branch")" ]]; then
+            git fetch --no-tags --depth=1 origin "refs/heads/$branch"
+            if [[ "$(git rev-parse 'FETCH_HEAD^{tree}')" == "$tree" ]]; then
+              echo "Counts are unchanged."
+              exit 0
+            fi
+            parent=(-p FETCH_HEAD)
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          revision=$(git commit-tree "$tree" "${parent[@]}" -m 'Refresh daily contribution totals')
+          git push origin "$revision:refs/heads/$branch"
